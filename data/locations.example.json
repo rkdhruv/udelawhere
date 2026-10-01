@@ -1,0 +1,13 @@
+[
+  {
+    "id": "memorial-hall-steps",
+    "name": "Memorial Hall steps",
+    "lat": 39.6795,
+    "lng": -75.7525,
+    "image": "photos/memorial-hall-steps.jpg",
+    "capturedAt": "2026-10-01T14:30:00-04:00",
+    "capturedBy": "your-github-username",
+    "indoor": false,
+    "notes": "Example entry only. Coordinates are approximate, not from real photo metadata."
+  }
+]

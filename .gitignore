@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+.next/
+out/
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+
+# Raw 360 photos are large; keep them out of git (see docs/photo-capture.md)
+photos/*
+!photos/.gitkeep
+
+# Python (in case we add image/EXIF tooling)
+__pycache__/
+*.pyc
+.venv/
