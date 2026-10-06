@@ -15,9 +15,9 @@ Senior design project.
 
 ## Status
 
-The repo is scaffolded with tooling and docs only. The frontend will be React with TypeScript and
-the guess map Leaflet with OpenStreetMap; see [docs/decisions.md](docs/decisions.md) for what is
-decided and what is still open.
+The web app is scaffolded with React, TypeScript, and Vite, with placeholder pages for the Home,
+Game, Round result, and Final summary screens. The guess map will be Leaflet with OpenStreetMap; see
+[docs/decisions.md](docs/decisions.md) for what is decided and what is still open.
 
 ## Getting started
 
@@ -27,13 +27,19 @@ Requires Node 24 (see `.nvmrc`).
 git clone https://github.com/rkdhruv/udelawhere.git
 cd udelawhere
 npm install
-npm run check
+npm run dev
 ```
+
+`npm run dev` prints a local URL (http://localhost:5173 by default) and reloads as you edit. Run
+`npm run check` and `npm test` before pushing.
 
 ## Scripts
 
 | Command                | What it does                      |
 | ---------------------- | --------------------------------- |
+| `npm run dev`          | Start the Vite dev server         |
+| `npm run build`        | Build for production into `dist/` |
+| `npm run preview`      | Serve the production build        |
 | `npm run lint`         | Lint with ESLint                  |
 | `npm run typecheck`    | Type-check TypeScript with `tsc`  |
 | `npm test`             | Run unit tests with Vitest        |
@@ -44,12 +50,15 @@ npm run check
 ## Layout
 
 ```
-.github/   CI workflow, PR and issue templates
+.github/   GitHub CI workflow, PR and issue templates
 data/      Location data (example entry shape in locations.example.json)
 docs/      Decisions log and photo capture guide
 photos/    Local 360 photos (ignored by git)
-src/       Game code (scoring so far)
+src/       App code: entry point, routes, and scoring
+  pages/   One component per screen
 ```
+
+Screens are routed in `src/App.tsx`, with their paths in `src/routes.ts`.
 
 ## Contributing
 
