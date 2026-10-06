@@ -15,8 +15,9 @@ Senior design project.
 
 ## Status
 
-The repo is scaffolded with tooling and docs only. The stack has not been chosen yet; see
-[docs/decisions.md](docs/decisions.md) for what is decided and what is still open.
+The repo is scaffolded with tooling and docs only. The frontend will be React with TypeScript and
+the guess map Leaflet with OpenStreetMap; see [docs/decisions.md](docs/decisions.md) for what is
+decided and what is still open.
 
 ## Getting started
 
