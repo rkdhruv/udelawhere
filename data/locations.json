@@ -1,0 +1,35 @@
+[
+  {
+    "id": "gore-hall-crosswalk",
+    "name": "Gore Hall crosswalk",
+    "lat": 39.6801,
+    "lng": -75.75369,
+    "image": "photos/gore-hall-crosswalk.jpg",
+    "capturedAt": null,
+    "capturedBy": "nathancblack",
+    "indoor": false,
+    "notes": "Coordinates entered by hand; photo metadata was stripped on upload."
+  },
+  {
+    "id": "north-green-mid",
+    "name": "North Green, middle",
+    "lat": 39.68029,
+    "lng": -75.75237,
+    "image": "photos/north-green-mid.jpg",
+    "capturedAt": null,
+    "capturedBy": "nathancblack",
+    "indoor": false,
+    "notes": "Coordinates entered by hand; photo metadata was stripped on upload."
+  },
+  {
+    "id": "evans-hall-front",
+    "name": "In front of Evans Hall",
+    "lat": 39.68014,
+    "lng": -75.7518,
+    "image": "photos/evans-hall-front.jpg",
+    "capturedAt": null,
+    "capturedBy": "nathancblack",
+    "indoor": false,
+    "notes": "Coordinates entered by hand; photo metadata was stripped on upload."
+  }
+]
