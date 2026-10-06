@@ -32,12 +32,14 @@ npm run check
 
 ## Scripts
 
-| Command                | What it does                         |
-| ---------------------- | ------------------------------------ |
-| `npm run lint`         | Lint with ESLint                     |
-| `npm run format`       | Format everything with Prettier      |
-| `npm run format:check` | Check formatting without writing     |
-| `npm run check`        | Lint and format check (what CI runs) |
+| Command                | What it does                      |
+| ---------------------- | --------------------------------- |
+| `npm run lint`         | Lint with ESLint                  |
+| `npm run typecheck`    | Type-check TypeScript with `tsc`  |
+| `npm test`             | Run unit tests with Vitest        |
+| `npm run format`       | Format everything with Prettier   |
+| `npm run format:check` | Check formatting without writing  |
+| `npm run check`        | Lint, typecheck, and format check |
 
 ## Layout
 
@@ -46,6 +48,7 @@ npm run check
 data/      Location data (example entry shape in locations.example.json)
 docs/      Decisions log and photo capture guide
 photos/    Local 360 photos (ignored by git)
+src/       Game code (scoring so far)
 ```
 
 ## Contributing
