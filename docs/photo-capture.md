@@ -23,8 +23,11 @@ and mark the location as `"indoor": true` so the coordinates can be corrected ma
 
 ## After capture
 
-- Keep the original files. Messaging apps and some cloud uploads strip metadata, so transfer by
-  cable, AirDrop, or a shared drive folder instead.
-- Put working copies in `photos/` locally. This folder is ignored by git because 360 images are
-  large; where the shared copies live is an open decision (see `docs/decisions.md`).
-- Add an entry for each location following the shape in `data/locations.example.json`.
+- Keep the original files. Messaging apps, GitHub/GitLab uploads, and some cloud uploads strip
+  metadata, so transfer by cable, AirDrop, or a shared drive folder instead.
+- Put working copies in `photos/` locally, named after the spot (e.g. `memorial-hall-steps.jpg`).
+  This folder is ignored by git because 360 images are large.
+- Run `npm run photos:locations` and `npm run photos:web`, then commit `data/locations.json` and
+  `public/photos/` (see "Adding photos" in the README).
+- If a photo has no GPS (or is indoors), add its entry to `data/locations.json` by hand, following
+  `data/locations.example.json`. The script keeps hand-entered coordinates.
