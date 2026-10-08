@@ -14,6 +14,7 @@ dig through chat history later.
 | 2026-10-06 | Scoring: 5000 max, full points within 10 m, then exponential decay over 150 m | About 3800 at 50 m, 1400 at 200 m, 0 past 1.4 km; constants in `src/scoring.ts`   |
 | 2026-10-08 | Web-sized photos are committed in `public/photos/` and deploy with the app    | About 1.5 MB each, GPS stripped by `npm run photos:web`; revisit past ~100 photos |
 | 2026-10-08 | Location data lives in `data/locations.json` in the repo                      | Generated from photo GPS by `npm run photos:locations`, names filled in by hand   |
+| 2026-10-08 | The app is hosted on GitLab Pages and deploys on every push to `main`         | The `pages` job in `.gitlab-ci.yml`; no API keys needed                           |
 
 ## Open
 

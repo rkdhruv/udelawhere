@@ -1,6 +1,7 @@
-# GitLab counterpart of .github/workflows/ci.yml: the same checks on every push.
+# GitLab counterpart of .github/workflows/ci.yml: the same checks on every push, plus a deploy to
+# GitLab Pages on every push to main.
 
-check:
+default:
   image: node:24
   cache:
     key:
@@ -8,9 +9,28 @@ check:
     paths: [.npm/]
   before_script:
     - npm ci --cache .npm --prefer-offline
+
+check:
   script:
     - npm run lint
     - npm run typecheck
     - npm test
     - npm run build
     - npm run format:check
+
+pages:
+  stage: deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    # Pages serves the project from a subpath, so build with that path as the base.
+    - npm run build -- --base "$(node -p 'new URL(process.env.CI_PAGES_URL).pathname')"
+    # Pages answers unknown paths with 404.html; serving the app there lets the router handle
+    # deep links such as /summary.
+    - cp dist/index.html dist/404.html
+    # Pages publishes the directory named public. Vite has already copied ours into dist.
+    - rm -rf public
+    - mv dist public
+    - echo "Deployed to $CI_PAGES_URL"
+  artifacts:
+    paths: [public]
