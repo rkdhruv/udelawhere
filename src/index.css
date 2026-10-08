@@ -1,3 +1,13 @@
+/* Shared palette and type, drawn from campus wayfinding signs. Use these instead of raw values. */
+:root {
+  --color-sign-blue: #00539f;
+  --color-pin-gold: #ffd200;
+  --color-night-navy: #0a2240;
+  --color-fog: #dce6f2;
+  --color-white: #ffffff;
+  --font-sign: 'Overpass Variable', system-ui, sans-serif;
+}
+
 *,
 *::before,
 *::after {
