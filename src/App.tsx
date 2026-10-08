@@ -1,0 +1,19 @@
+import { Route, Routes } from 'react-router';
+import { ROUTES } from './routes';
+import Game from './pages/Game';
+import Home from './pages/Home';
+import NotFound from './pages/NotFound';
+import RoundResult from './pages/RoundResult';
+import Summary from './pages/Summary';
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path={ROUTES.home} element={<Home />} />
+      <Route path={ROUTES.game} element={<Game />} />
+      <Route path={ROUTES.roundResult} element={<RoundResult />} />
+      <Route path={ROUTES.summary} element={<Summary />} />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}
