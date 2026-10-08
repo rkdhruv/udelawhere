@@ -54,7 +54,9 @@
 
 .summary-rounds {
   width: 100%;
-  border-collapse: collapse;
+  /* Separate borders so each row's borders fade in with it; collapsed ones are painted by the table. */
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 1.0625rem;
 }
 
@@ -89,7 +91,7 @@
   text-transform: uppercase;
 }
 
-.summary-rounds tbody tr {
+.summary-rounds tbody :is(th, td) {
   border-top: 1px solid var(--color-fog);
 }
 
@@ -133,7 +135,7 @@
   background: var(--color-sign-blue);
 }
 
-.summary-rounds tfoot tr {
+.summary-rounds tfoot :is(th, td) {
   border-top: 3px solid var(--color-night-navy);
 }
 
@@ -190,4 +192,47 @@
 .summary-button:focus-visible {
   outline: 3px solid var(--color-night-navy);
   outline-offset: 3px;
+}
+
+/* Rolling numbers: the invisible final value and the counting value share one grid cell. */
+
+.summary-rolling {
+  display: inline-grid;
+  justify-items: end;
+}
+
+.summary-rolling > * {
+  grid-area: 1 / 1;
+}
+
+.summary-rolling-final {
+  color: transparent;
+}
+
+.summary-total-points .summary-rolling {
+  justify-items: center;
+}
+
+/* Entrance: everything rises in on its own `--delay`, and the total pops once it lands. */
+@media (prefers-reduced-motion: no-preference) {
+  .summary-reveal {
+    animation: summary-rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay, 0ms) backwards;
+  }
+
+  .summary-total-points.summary-total-done {
+    animation: summary-pop 450ms cubic-bezier(0.3, 1.5, 0.55, 1);
+  }
+}
+
+@keyframes summary-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@keyframes summary-pop {
+  50% {
+    transform: scale(1.08);
+  }
 }
