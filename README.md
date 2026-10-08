@@ -66,8 +66,10 @@ spots.
 
 ## Deployment
 
+The game is live at https://pages.eecis.udel.edu/udelawhere-0f486a/.
+
 Every push to `main` builds the app and publishes it to GitLab Pages, through the `pages` job in
-`.gitlab-ci.yml`. The live URL is listed under Deploy > Pages in the GitLab project.
+`.gitlab-ci.yml`.
 
 The app is served from a subpath there, so build asset and photo URLs from
 `import.meta.env.BASE_URL` rather than hardcoding a leading `/`. The app needs no API keys; if one
