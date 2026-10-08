@@ -64,6 +64,15 @@ npm run dev
 See [docs/photo-capture.md](docs/photo-capture.md) for taking the photos and handling indoor
 spots.
 
+## Deployment
+
+Every push to `main` builds the app and publishes it to GitLab Pages, through the `pages` job in
+`.gitlab-ci.yml`. The live URL is listed under Deploy > Pages in the GitLab project.
+
+The app is served from a subpath there, so build asset and photo URLs from
+`import.meta.env.BASE_URL` rather than hardcoding a leading `/`. The app needs no API keys; if one
+is ever added, store it under Settings > CI/CD > Variables instead of committing it.
+
 ## Layout
 
 ```
