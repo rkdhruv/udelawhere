@@ -1,15 +1,14 @@
 .summary {
   font-family: var(--font-sign);
-  color: var(--color-night-navy);
-  background: var(--color-white);
+  color: var(--color-white);
+  background: var(--color-sign-blue);
   min-height: 100vh;
 }
 
-/* Hero: the same blue sign panel as Home, with the total as the headline. */
+/* Hero: the total as the headline, ruled off like Home's. */
 
 .summary-hero {
-  background: var(--color-sign-blue);
-  color: var(--color-white);
+  border-bottom: 1px solid rgb(255 255 255 / 0.25);
   text-align: center;
   padding: 3rem 1.25rem 3.5rem;
 }
@@ -92,7 +91,7 @@
 }
 
 .summary-rounds tbody :is(th, td) {
-  border-top: 1px solid var(--color-fog);
+  border-top: 1px solid rgb(255 255 255 / 0.25);
 }
 
 .summary-rounds tbody th {
@@ -102,7 +101,7 @@
 
 .summary-round-number {
   width: 2rem;
-  color: var(--color-sign-blue);
+  color: var(--color-pin-gold);
   font-size: 1.5rem;
   font-weight: 850;
   line-height: 1.1;
@@ -125,18 +124,18 @@
   height: 0.375rem;
   margin: 0.375rem 0 0 auto;
   border-radius: 999px;
-  background: var(--color-fog);
+  background: rgb(255 255 255 / 0.2);
   overflow: hidden;
 }
 
 .summary-bar span {
   display: block;
   height: 100%;
-  background: var(--color-sign-blue);
+  background: var(--color-pin-gold);
 }
 
 .summary-rounds tfoot :is(th, td) {
-  border-top: 3px solid var(--color-night-navy);
+  border-top: 3px solid var(--color-white);
 }
 
 .summary-rounds tfoot th,
@@ -162,9 +161,9 @@
 .summary-button {
   flex: 1 1 10rem;
   padding: 0.875rem 1.5rem;
-  border: 2px solid var(--color-sign-blue);
+  border: 2px solid var(--color-white);
   border-radius: 0.5rem;
-  color: var(--color-sign-blue);
+  color: var(--color-white);
   font-size: 1.125rem;
   font-weight: 800;
   text-align: center;
@@ -175,7 +174,7 @@
 }
 
 .summary-button:hover {
-  background: var(--color-fog);
+  background: rgb(255 255 255 / 0.12);
 }
 
 .summary-button-primary {
@@ -190,7 +189,7 @@
 }
 
 .summary-button:focus-visible {
-  outline: 3px solid var(--color-night-navy);
+  outline: 3px solid var(--color-white);
   outline-offset: 3px;
 }
 

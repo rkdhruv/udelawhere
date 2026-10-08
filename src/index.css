@@ -14,8 +14,11 @@
   box-sizing: border-box;
 }
 
+/* Every screen sits on sign blue, like one big campus wayfinding sign. */
 body {
   margin: 0;
+  background: var(--color-sign-blue);
+  color: var(--color-white);
   font-family:
     system-ui,
     -apple-system,
@@ -29,6 +32,10 @@ body {
   max-width: 40rem;
   margin: 0 auto;
   padding: 2rem 1rem;
+}
+
+.page a {
+  color: var(--color-white);
 }
 
 .page-nav {
