@@ -1,0 +1,193 @@
+.summary {
+  font-family: var(--font-sign);
+  color: var(--color-night-navy);
+  background: var(--color-white);
+  min-height: 100vh;
+}
+
+/* Hero: the same blue sign panel as Home, with the total as the headline. */
+
+.summary-hero {
+  background: var(--color-sign-blue);
+  color: var(--color-white);
+  text-align: center;
+  padding: 3rem 1.25rem 3.5rem;
+}
+
+.summary-title {
+  margin: 0;
+  color: var(--color-fog);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.summary-total {
+  margin: 0.5rem 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.summary-total-points {
+  color: var(--color-pin-gold);
+  font-size: clamp(3.5rem, 16vw, 6.5rem);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-total-possible {
+  margin-top: 0.5rem;
+  font-size: 1.125rem;
+}
+
+/* Per-round breakdown */
+
+.summary-body {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+.summary-rounds {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.0625rem;
+}
+
+.summary-rounds caption {
+  margin-bottom: 1rem;
+  text-align: left;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.summary-rounds th,
+.summary-rounds td {
+  padding: 0.875rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.summary-rounds :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.summary-rounds :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.summary-rounds thead th {
+  padding-block: 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.summary-rounds tbody tr {
+  border-top: 1px solid var(--color-fog);
+}
+
+.summary-rounds tbody th {
+  font-weight: 650;
+  text-wrap: pretty;
+}
+
+.summary-round-number {
+  width: 2rem;
+  color: var(--color-sign-blue);
+  font-size: 1.5rem;
+  font-weight: 850;
+  line-height: 1.1;
+}
+
+.summary-rounds .summary-number,
+.summary-rounds thead th:nth-child(n + 3) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.summary-number {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Share of a perfect score, so strong and weak rounds stand out at a glance. */
+.summary-bar {
+  display: block;
+  width: 4.5rem;
+  height: 0.375rem;
+  margin: 0.375rem 0 0 auto;
+  border-radius: 999px;
+  background: var(--color-fog);
+  overflow: hidden;
+}
+
+.summary-bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-sign-blue);
+}
+
+.summary-rounds tfoot tr {
+  border-top: 3px solid var(--color-night-navy);
+}
+
+.summary-rounds tfoot th,
+.summary-rounds tfoot td {
+  font-size: 1.1875rem;
+  font-weight: 800;
+}
+
+.summary-empty {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+/* Actions */
+
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2.5rem;
+}
+
+.summary-button {
+  flex: 1 1 10rem;
+  padding: 0.875rem 1.5rem;
+  border: 2px solid var(--color-sign-blue);
+  border-radius: 0.5rem;
+  color: var(--color-sign-blue);
+  font-size: 1.125rem;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.summary-button:hover {
+  background: var(--color-fog);
+}
+
+.summary-button-primary {
+  border-color: var(--color-pin-gold);
+  background: var(--color-pin-gold);
+  color: var(--color-night-navy);
+}
+
+.summary-button-primary:hover {
+  background: var(--color-pin-gold);
+  transform: translateY(-2px);
+}
+
+.summary-button:focus-visible {
+  outline: 3px solid var(--color-night-navy);
+  outline-offset: 3px;
+}

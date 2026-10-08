@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { formatPoints } from '../format';
 import { ROUTES } from '../routes';
 import { MAX_POINTS, PERFECT_RADIUS_M, scoreForDistance } from '../scoring';
 import './Home.css';
@@ -14,8 +15,6 @@ const RINGS = [
   { meters: 200, radius: 74 },
   { meters: 500, radius: 98 },
 ].map((ring) => ({ ...ring, points: scoreForDistance(ring.meters) }));
-
-const formatPoints = (points: number) => points.toLocaleString('en-US');
 
 export default function Home() {
   const [bullseye, fifty, twoHundred] = RINGS;
