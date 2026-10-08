@@ -32,14 +32,31 @@ npm run check
 
 ## Scripts
 
-| Command                | What it does                      |
-| ---------------------- | --------------------------------- |
-| `npm run lint`         | Lint with ESLint                  |
-| `npm run typecheck`    | Type-check TypeScript with `tsc`  |
-| `npm test`             | Run unit tests with Vitest        |
-| `npm run format`       | Format everything with Prettier   |
-| `npm run format:check` | Check formatting without writing  |
-| `npm run check`        | Lint, typecheck, and format check |
+| Command                    | What it does                                |
+| -------------------------- | ------------------------------------------- |
+| `npm run lint`             | Lint with ESLint                            |
+| `npm run typecheck`        | Type-check TypeScript with `tsc`            |
+| `npm test`                 | Run unit tests with Vitest                  |
+| `npm run photos:locations` | Update `data/locations.json` from photo GPS |
+| `npm run photos:web`       | Build web-sized photos in `public/photos/`  |
+| `npm run format`           | Format everything with Prettier             |
+| `npm run format:check`     | Check formatting without writing            |
+| `npm run check`            | Lint, typecheck, and format check           |
+
+## Adding photos
+
+1. Copy the original photos into `photos/` (ignored by git), named after the spot in kebab-case,
+   e.g. `memorial-hall-steps.jpg`. The file name becomes the location id.
+2. `npm run photos:locations` reads each photo's GPS and capture time into `data/locations.json`.
+   New photos are added with a placeholder name; fill in `name` and `capturedBy` by hand. It
+   warns about photos without GPS and never overwrites names, notes, or indoor coordinates.
+3. `npm run photos:web` writes a 4096 x 2048 copy of each photo with all metadata (including GPS)
+   stripped to `public/photos/`, which the app serves. Only new or changed photos are rebuilt;
+   add `-- --force` to rebuild everything.
+4. Commit `data/locations.json` and the new files in `public/photos/`.
+
+See [docs/photo-capture.md](docs/photo-capture.md) for taking the photos and handling indoor
+spots.
 
 ## Layout
 
@@ -48,6 +65,8 @@ npm run check
 data/      Location data (example entry shape in locations.example.json)
 docs/      Decisions log and photo capture guide
 photos/    Local 360 photos (ignored by git)
+public/    Static files served by the app, including web-sized photos
+scripts/   Photo pipeline: GPS extraction and web image builds
 src/       Game code (scoring so far)
 ```
 
