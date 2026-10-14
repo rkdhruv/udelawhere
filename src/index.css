@@ -36,3 +36,30 @@ body {
   flex-wrap: wrap;
   gap: 1rem;
 }
+
+/* A screen's main action, such as Guess or Next round. Works on <button> and <a>. */
+.button {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--color-sign-blue);
+  color: var(--color-white);
+  font-family: var(--font-sign);
+  font-size: 1.125rem;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:disabled {
+  background: var(--color-fog);
+  color: rgb(10 34 64 / 0.6);
+  cursor: not-allowed;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--color-pin-gold);
+  outline-offset: 2px;
+}
