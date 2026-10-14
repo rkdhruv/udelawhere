@@ -4,48 +4,6 @@
   gap: 0.75rem;
 }
 
-/* Leaflet needs a height to draw into; a parent layout can stretch it past this. */
 .guess-map-canvas {
   flex: 1;
-  min-height: 20rem;
-  border-radius: 0.5rem;
-}
-
-.guess-map-pin svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  fill: var(--color-pin-gold);
-  stroke: var(--color-night-navy);
-  stroke-width: 3;
-  filter: drop-shadow(0 0.125rem 0.25rem rgb(10 34 64 / 0.35));
-}
-
-.guess-map-pin circle {
-  fill: var(--color-night-navy);
-  stroke: none;
-}
-
-.guess-map-button {
-  padding: 0.75rem 1.5rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: var(--color-sign-blue);
-  color: var(--color-white);
-  font-family: var(--font-sign);
-  font-size: 1.125rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.guess-map-button:disabled {
-  background: var(--color-fog);
-  color: rgb(10 34 64 / 0.6);
-  cursor: not-allowed;
-}
-
-.guess-map-button:focus-visible {
-  outline: 3px solid var(--color-pin-gold);
-  outline-offset: 2px;
 }
