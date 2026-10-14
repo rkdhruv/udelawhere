@@ -1,0 +1,29 @@
+/* The viewer draws into a child that fills this box; a parent layout can stretch it past this. */
+.panorama-viewer {
+  position: relative;
+  min-height: 20rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: var(--color-night-navy);
+}
+
+.panorama-viewer > .psv-container {
+  position: absolute;
+  inset: 0;
+  background: none;
+}
+
+/* Loading ring. The viewer reads these colors when it starts: the loader's color is the progress
+   arc and text, and the canvas's color fills the disc behind them. */
+
+.panorama-viewer .psv-loader {
+  color: var(--color-pin-gold);
+}
+
+.panorama-viewer .psv-loader-canvas {
+  color: rgb(255 255 255 / 0.1);
+}
+
+.panorama-viewer .psv-loader-text {
+  font: 700 1rem var(--font-sign);
+}
