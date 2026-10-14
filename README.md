@@ -85,6 +85,7 @@ photos/    Local 360 photos (ignored by git)
 public/    Static files served by the app, including web-sized photos
 scripts/   Photo pipeline: GPS extraction and web image builds
 src/       App code: entry point, routes, and scoring
+  components/  UI shared between screens, such as the campus map
   pages/   One component per screen
 ```
 
