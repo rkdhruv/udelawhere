@@ -15,8 +15,9 @@ Senior design project.
 
 ## Status
 
-The web app is scaffolded with React, TypeScript, and Vite, with placeholder pages for the Home,
-Game, Round result, and Final summary screens. The guess map will be Leaflet with OpenStreetMap; see
+The web app is built with React, TypeScript, and Vite. The Home and Final summary screens are done;
+the Game and Round result screens are still placeholders, and the summary shows sample rounds until
+game state is wired in. The guess map will be Leaflet with OpenStreetMap; see
 [docs/decisions.md](docs/decisions.md) for what is decided and what is still open.
 
 ## Getting started

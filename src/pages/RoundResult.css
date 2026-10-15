@@ -1,11 +1,10 @@
 .round-result {
   font-family: var(--font-sign);
-  color: var(--color-night-navy);
 }
 
 .round-result-round {
   margin: 0;
-  color: var(--color-sign-blue);
+  color: var(--color-pin-gold);
   font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -30,7 +29,7 @@
 .round-result-stats div {
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
-  background: var(--color-fog);
+  background: rgb(255 255 255 / 0.12);
 }
 
 .round-result-stats dt {

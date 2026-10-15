@@ -29,7 +29,7 @@
   content: '';
   width: 0.75rem;
   height: 0.75rem;
-  border: 2px solid var(--color-night-navy);
+  border: 2px solid var(--color-white);
   border-radius: 50%;
 }
 

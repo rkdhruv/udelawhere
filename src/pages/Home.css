@@ -1,15 +1,14 @@
 .home {
   font-family: var(--font-sign);
-  color: var(--color-night-navy);
-  background: var(--color-white);
+  color: var(--color-white);
+  background: var(--color-sign-blue);
   min-height: 100vh;
 }
 
-/* Hero: a blue sign panel with the scoring target. */
+/* Hero: the title and the scoring target, ruled off from the steps below. */
 
 .home-hero {
-  background: var(--color-sign-blue);
-  color: var(--color-white);
+  border-bottom: 1px solid rgb(255 255 255 / 0.25);
   text-align: center;
   padding: 3rem 1.25rem 4rem;
 }
@@ -152,13 +151,13 @@
   grid-template-columns: 2.5rem 1fr;
   column-gap: 1rem;
   padding-block: 1.25rem;
-  border-top: 1px solid var(--color-fog);
+  border-top: 1px solid rgb(255 255 255 / 0.25);
 }
 
 .home-steps li::before {
   content: counter(step);
   grid-row: span 2;
-  color: var(--color-sign-blue);
+  color: var(--color-pin-gold);
   font-size: 2.25rem;
   font-weight: 850;
   line-height: 1;
