@@ -15,13 +15,12 @@ dig through chat history later.
 | 2026-10-08 | Web-sized photos are committed in `public/photos/` and deploy with the app    | About 1.5 MB each, GPS stripped by `npm run photos:web`; revisit past ~100 photos |
 | 2026-10-08 | Location data lives in `data/locations.json` in the repo                      | Generated from photo GPS by `npm run photos:locations`, names filled in by hand   |
 | 2026-10-08 | The app is hosted on GitLab Pages and deploys on every push to `main`         | The `pages` job in `.gitlab-ci.yml`; no API keys needed                           |
+| 2026-10-14 | 360 viewer is Photo Sphere Viewer                                             | Drag, pinch, and scroll zoom; MIT; loads with the first panorama, not on Home     |
 
 ## Open
 
 - **Backend**: whether we need a separate backend, or whether a static frontend is enough.
 - **Originals**: which shared folder holds the full-size originals (with GPS) so everyone can
   rebuild the web photos.
-- **360 viewer**: which library renders the panoramas (e.g. Photo Sphere Viewer, Pannellum,
-  three.js).
 - **Accounts**: whether players log in, and whether there is a leaderboard.
 - **Game modes**: rounds per game, time limits, movement between linked panoramas.
