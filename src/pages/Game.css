@@ -1,0 +1,178 @@
+/* The panorama fills the screen, with the HUD and the guess map floating over it. */
+.game {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  font-family: var(--font-sign);
+  color: var(--color-white);
+}
+
+.game-panorama {
+  position: absolute;
+  inset: 0;
+  /* Keep the viewer's own z-indexes under the HUD and the map. */
+  z-index: 0;
+  border-radius: 0;
+}
+
+/* HUD: round and running score, top left. Drags pass through it to the panorama. */
+
+.game-hud {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  display: flex;
+  margin: 0;
+  border-radius: 0.5rem;
+  background: rgb(10 34 64 / 0.85);
+  pointer-events: none;
+}
+
+.game-hud div {
+  padding: 0.5rem 1rem;
+}
+
+.game-hud div + div {
+  border-left: 1px solid rgb(255 255 255 / 0.25);
+}
+
+.game-hud dt {
+  color: var(--color-pin-gold);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.game-hud dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 850;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Guess map, bottom right. The sheet always has its open size and is scaled down into a corner
+ * preview while closed, so the map is fitted to campus at the size players guess on, and Leaflet
+ * never has to re-measure it.
+ */
+
+.game-map {
+  --map-width: min(42rem, calc(100vw - 2rem));
+  --map-height: min(32rem, calc(100dvh - 7rem));
+  --closed-scale: 0.45;
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  /* Only the sheet and the toggle catch the pointer, not the empty space a closed sheet leaves. */
+  pointer-events: none;
+}
+
+@media (max-width: 40rem) {
+  .game-map {
+    --closed-scale: 0.35;
+  }
+}
+
+.game-map-sheet {
+  width: var(--map-width);
+  border-radius: 0.5rem;
+  box-shadow: 0 0.25rem 1.5rem rgb(10 34 64 / 0.5);
+  transform: scale(var(--closed-scale));
+  transform-origin: bottom right;
+  transition: transform 150ms ease-out;
+  pointer-events: auto;
+}
+
+.game-map-open .game-map-sheet {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-map-sheet {
+    transition: none;
+  }
+}
+
+.game-map .guess-map {
+  position: relative;
+  /* Keep Leaflet's z-indexes inside the map, under the toggle. */
+  isolation: isolate;
+}
+
+/* A fixed height, not GuessMap's flex: 1, which a sheet with no height of its own would shrink to 0. */
+.game-map .guess-map-canvas {
+  flex: none;
+  height: var(--map-height);
+  min-height: 0;
+}
+
+/* Guess floats over the bottom of the map, clear of the attribution, and only while it is open. */
+.game-map .guess-map > .button {
+  position: absolute;
+  bottom: 1.75rem;
+  left: 50%;
+  z-index: 1000;
+  transform: translateX(-50%);
+  box-shadow: 0 0.125rem 0.5rem rgb(10 34 64 / 0.35);
+}
+
+.game-map:not(.game-map-open) .guess-map > .button {
+  visibility: hidden;
+}
+
+/* Closed, the toggle covers the preview so a tap opens the map instead of dropping a pin. */
+.game-map-toggle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: calc(var(--map-width) * var(--closed-scale));
+  height: calc(var(--map-height) * var(--closed-scale));
+  padding: 0 0 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.game-map-toggle span {
+  padding: 0.125rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--color-sign-blue);
+  color: var(--color-white);
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.game-map-toggle:focus-visible {
+  outline: 3px solid var(--color-pin-gold);
+  outline-offset: 2px;
+}
+
+/* Open, it shrinks to a close button in the map's top right corner. */
+.game-map-open .game-map-toggle {
+  top: 0.5rem;
+  right: 0.5rem;
+  bottom: auto;
+  align-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--color-night-navy);
+}
+
+.game-map-open .game-map-toggle span {
+  padding: 0;
+  background: none;
+  font-size: 1.5rem;
+  line-height: 1;
+}
