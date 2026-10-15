@@ -1,0 +1,9 @@
+.guess-map {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.guess-map-canvas {
+  flex: 1;
+}

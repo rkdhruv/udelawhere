@@ -1,0 +1,42 @@
+.result-map {
+  margin: 0;
+}
+
+/* Overrides the stroke Leaflet sets as SVG attributes. */
+.result-map-line {
+  stroke: var(--color-night-navy);
+  stroke-width: 3;
+  stroke-dasharray: 6 8;
+}
+
+.result-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
+.result-map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.result-map-legend li::before {
+  content: '';
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--color-white);
+  border-radius: 50%;
+}
+
+.result-map-legend-guess::before {
+  background: var(--color-pin-gold);
+}
+
+.result-map-legend-answer::before {
+  background: var(--color-sign-blue);
+}
