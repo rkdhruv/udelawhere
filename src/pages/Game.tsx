@@ -3,23 +3,23 @@ import { useNavigate } from 'react-router';
 import GuessMap from '../components/GuessMap';
 import PanoramaViewer from '../components/PanoramaViewer';
 import { formatPoints } from '../format';
+import { totalPoints } from '../game';
+import { currentLocation } from '../gameState';
+import { photoUrl } from '../locations';
 import { ROUTES } from '../routes';
+import { resumeOrStartGame, submitGuess, useGame } from '../useGame';
 import './Game.css';
-
-// Placeholder round until game state (#11) picks the location and keeps score.
-const PLACEHOLDER_ROUND = {
-  number: 1,
-  total: 5,
-  score: 0,
-  photo: `${import.meta.env.BASE_URL}photos/north-green-mid.jpg`,
-};
 
 /** How long the map stays open after the mouse leaves it, so brushing past its edge doesn't close it. */
 const CLOSE_DELAY_MS = 300;
 
 export default function Game() {
   const navigate = useNavigate();
-  const { number, total, score, photo } = PLACEHOLDER_ROUND;
+  const game = useGame();
+
+  // Play on Home, Play again on the summary, and opening /game directly all land here. Only on
+  // arrival, so the last guess of a game doesn't start the next one before the result shows.
+  useEffect(() => resumeOrStartGame(), []);
 
   // The minimap opens while a mouse is over it, or on a tap or click of its toggle.
   const [mapOpen, setMapOpen] = useState(false);
@@ -33,20 +33,23 @@ export default function Game() {
   };
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
+  const location = game && currentLocation(game);
+  if (!game || !location) return <main className="game" />;
+
   return (
     <main className="game">
-      <PanoramaViewer src={photo} className="game-panorama" />
+      <PanoramaViewer src={photoUrl(location)} className="game-panorama" />
 
       <dl className="game-hud">
         <div>
           <dt>Round</dt>
           <dd>
-            {number} / {total}
+            {game.rounds.length + 1} / {game.locations.length}
           </dd>
         </div>
         <div>
           <dt>Score</dt>
-          <dd>{formatPoints(score)}</dd>
+          <dd>{formatPoints(totalPoints(game.rounds))}</dd>
         </div>
       </dl>
 
@@ -57,8 +60,12 @@ export default function Game() {
         onPointerLeave={(event) => event.pointerType === 'mouse' && closeMapSoon()}
       >
         <div id="game-map-sheet" className="game-map-sheet">
-          {/* The guess is dropped for now; game state (#11) will carry it to the result screen. */}
-          <GuessMap onGuess={() => navigate(ROUTES.roundResult)} />
+          <GuessMap
+            onGuess={(guess) => {
+              submitGuess(guess);
+              navigate(ROUTES.roundResult);
+            }}
+          />
         </div>
         <button
           type="button"

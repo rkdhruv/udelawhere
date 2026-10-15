@@ -1,0 +1,54 @@
+import { useSyncExternalStore } from 'react';
+import { isFinished, loadGame, newGame, recordGuess, saveGame, type Game } from './gameState';
+import { LOCATIONS } from './locations';
+import type { LatLng } from './scoring';
+
+/**
+ * The game lives outside React so every screen reads the same one, and in sessionStorage so a
+ * refresh mid-game picks up where it left off. Each tab plays its own game.
+ */
+const STORAGE_KEY = 'udelawhere-game';
+
+let game: Game | null = restore();
+const listeners = new Set<() => void>();
+
+// Storage can be unavailable (private browsing, blocked cookies) or hold a game from an older
+// build; either way the player just starts fresh.
+function restore(): Game | null {
+  try {
+    const saved = sessionStorage.getItem(STORAGE_KEY);
+    return saved ? loadGame(JSON.parse(saved), LOCATIONS) : null;
+  } catch {
+    return null;
+  }
+}
+
+function update(next: Game) {
+  game = next;
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(saveGame(next)));
+  } catch {
+    // The game still plays; it just won't survive a refresh.
+  }
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** The current game, or null before the first one starts. Re-renders when it changes. */
+export function useGame(): Game | null {
+  return useSyncExternalStore(subscribe, () => game);
+}
+
+/** Keeps the game in progress, or starts a new one if there is none or the last one is over. */
+export function resumeOrStartGame() {
+  if (!game || isFinished(game)) update(newGame(LOCATIONS));
+}
+
+/** Records the player's guess for the current round. */
+export function submitGuess(guess: LatLng) {
+  if (game) update(recordGuess(game, guess));
+}

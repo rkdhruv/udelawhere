@@ -4,6 +4,7 @@
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+  background: var(--color-night-navy);
   font-family: var(--font-sign);
   color: var(--color-white);
 }
