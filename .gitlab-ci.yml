@@ -24,8 +24,9 @@ pages:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
-    # Pages serves the project from a subpath, so build with that path as the base.
-    - npm run build -- --base "$(node -p 'new URL(process.env.CI_PAGES_URL).pathname')"
+    # Pages serves the project from a subpath, so build with that path as the base. Vite expects
+    # the base to end in a slash and keeps BASE_URL as given, so add one if the URL has none.
+    - npm run build -- --base "$(node -p 'new URL(process.env.CI_PAGES_URL).pathname.replace(/\/?$/, "/")')"
     # Pages answers unknown paths with 404.html; serving the app there lets the router handle
     # deep links such as /summary.
     - cp dist/index.html dist/404.html
