@@ -5,7 +5,7 @@ import PanoramaViewer from '../components/PanoramaViewer';
 import { formatPoints } from '../format';
 import { totalPoints } from '../game';
 import { currentLocation } from '../gameState';
-import { photoUrl } from '../locations';
+import { photoUrl, previewUrl } from '../locations';
 import { ROUTES } from '../routes';
 import { resumeOrStartGame, submitGuess, useGame } from '../useGame';
 import './Game.css';
@@ -38,7 +38,11 @@ export default function Game() {
 
   return (
     <main className="game">
-      <PanoramaViewer src={photoUrl(location)} className="game-panorama" />
+      <PanoramaViewer
+        src={photoUrl(location)}
+        preview={previewUrl(location)}
+        className="game-panorama"
+      />
 
       <dl className="game-hud">
         <div>

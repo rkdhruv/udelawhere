@@ -1,3 +1,4 @@
+import { previewPath } from '../src/photoPaths.ts';
 import { CAMPUS_BOUNDS, imagePath, isOnCampus, type Location } from './locations.ts';
 
 /** A photo found in public/, by its path relative to public/ (the same form as `image`). */
@@ -78,12 +79,14 @@ export function validateLocations(data: unknown, photos: PhotoFile[]): Validatio
     }
 
     if (isString(image)) {
-      usedImages.add(image);
-      const photo = photosByPath.get(image);
-      if (!photo) {
-        error(`photo public/${image} not found; run npm run photos:web`);
-      } else if (photo.width !== photo.height * 2) {
-        error(`photo public/${image} is ${photo.width}x${photo.height}; the 360 viewer needs 2:1`);
+      for (const file of [image, previewPath(image)]) {
+        usedImages.add(file);
+        const photo = photosByPath.get(file);
+        if (!photo) {
+          error(`photo public/${file} not found; run npm run photos:web`);
+        } else if (photo.width !== photo.height * 2) {
+          error(`photo public/${file} is ${photo.width}x${photo.height}; the 360 viewer needs 2:1`);
+        }
       }
     }
 

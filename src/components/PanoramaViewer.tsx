@@ -6,19 +6,40 @@ import './PanoramaViewer.css';
 interface PanoramaViewerProps {
   /** URL of an equirectangular (2:1) 360 photo, such as the ones in `public/photos/`. */
   src: string;
+  /**
+   * URL of a small copy of the same photo. If given, it is shown first and `src` replaces it once
+   * downloaded, keeping the direction the player is looking in.
+   */
+  preview?: string;
   className?: string;
 }
 
 /**
  * A 360 photo the player can look around in: drag to turn, scroll or pinch to zoom. Shows a
- * progress ring while the photo downloads.
+ * progress ring while the photo (or its preview) downloads.
  */
-export default function PanoramaViewer({ src, className }: PanoramaViewerProps) {
+export default function PanoramaViewer({ src, preview, className }: PanoramaViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let viewer: Viewer | undefined;
     let unmounted = false;
+    let fullUrl: string | undefined;
+    const download = new AbortController();
+
+    // With a preview, fetch the full photo right away, alongside the viewer's code and the
+    // preview, rather than after them. If it fails, the player keeps the preview.
+    const full = preview
+      ? fetch(src, { signal: download.signal })
+          .then((response) => {
+            if (!response.ok) throw new Error(`${src}: HTTP ${response.status}`);
+            return response.blob();
+          })
+          .catch((error: unknown) => {
+            if (!download.signal.aborted) console.warn('Full photo failed to load', error);
+            return null;
+          })
+      : Promise.resolve(null);
 
     // Imported here rather than at the top so the viewer and three.js (most of the app's code by
     // size) load with the first panorama, not with the home screen.
@@ -35,15 +56,26 @@ export default function PanoramaViewer({ src, className }: PanoramaViewerProps) 
       // Set here rather than in the options above so the promise can be caught. The viewer
       // already shows and logs a failed load; leaving mid-download also rejects, because three.js
       // reports the cancelled download as a network error rather than an abort.
-      viewer.setPanorama(src).catch(() => {});
+      viewer.setPanorama(preview ?? src).catch(() => {});
+
+      full.then((blob) => {
+        if (!blob || unmounted) return;
+        fullUrl = URL.createObjectURL(blob);
+        // Without a position or zoom, and without the transition, the viewer swaps the texture in
+        // place. If the preview hasn't shown yet, this cancels it, and a failed preview's error
+        // message is cleared.
+        viewer!.setPanorama(fullUrl, { transition: false, showLoader: false }).catch(() => {});
+      });
     });
 
     // Browsers cap how many WebGL contexts a page can hold, so free this one on unmount.
     return () => {
       unmounted = true;
+      download.abort();
       viewer?.destroy();
+      if (fullUrl) URL.revokeObjectURL(fullUrl);
     };
-  }, [src]);
+  }, [src, preview]);
 
   return (
     <div
