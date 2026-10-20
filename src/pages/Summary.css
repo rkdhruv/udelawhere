@@ -144,9 +144,17 @@
   font-weight: 800;
 }
 
-.summary-empty {
-  margin: 0;
-  font-size: 1.125rem;
+/* Map of every round */
+
+.summary-map-section {
+  margin-top: 2.5rem;
+}
+
+.summary-map-section h2 {
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 /* Actions */
