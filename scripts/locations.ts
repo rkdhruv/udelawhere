@@ -37,7 +37,7 @@ export const PHOTO_EXTENSIONS = /\.jpe?g$/i;
  * Generous box around the UD Newark campus. A fix outside it usually means the camera tagged the
  * photo before it had GPS lock (see docs/photo-capture.md).
  */
-const CAMPUS_BOUNDS = { south: 39.65, north: 39.7, west: -75.78, east: -75.72 };
+export const CAMPUS_BOUNDS = { south: 39.65, north: 39.7, west: -75.78, east: -75.72 };
 
 /** `Gore_Hall Steps.JPG` -> `gore-hall-steps`. */
 export function idFromFilename(file: string): string {
@@ -93,7 +93,7 @@ export async function readPhotoMetadata(file: string): Promise<PhotoMetadata> {
   };
 }
 
-function isOnCampus({ lat, lng }: { lat: number; lng: number }): boolean {
+export function isOnCampus({ lat, lng }: { lat: number; lng: number }): boolean {
   const b = CAMPUS_BOUNDS;
   return lat >= b.south && lat <= b.north && lng >= b.west && lng <= b.east;
 }

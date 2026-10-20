@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+import type { Location } from './locations.ts';
+import { validateLocations, type PhotoFile } from './validate.ts';
+
+function location(overrides: Partial<Location> = {}): Location {
+  return {
+    id: 'north-green-mid',
+    name: 'North Green, middle',
+    lat: 39.68029,
+    lng: -75.75237,
+    image: 'photos/north-green-mid.jpg',
+    capturedAt: '2026-10-01T14:30:00-04:00',
+    capturedBy: 'nathancblack',
+    indoor: false,
+    notes: '',
+    ...overrides,
+  };
+}
+
+function photo(path = 'photos/north-green-mid.jpg', width = 4096, height = 2048): PhotoFile {
+  return { path, width, height };
+}
+
+describe('validateLocations', () => {
+  it('accepts valid locations with matching photos', () => {
+    const result = validateLocations(
+      [location(), location({ id: 'gore-hall', image: 'photos/gore-hall.jpg', capturedAt: null })],
+      [photo(), photo('photos/gore-hall.jpg')],
+    );
+    expect(result).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('accepts an empty list', () => {
+    expect(validateLocations([], [])).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('rejects data that is not an array', () => {
+    expect(validateLocations({ id: 'x' }, []).errors).toEqual([
+      'data/locations.json: expected an array of locations',
+    ]);
+  });
+
+  it('rejects entries that are not objects', () => {
+    expect(validateLocations([null, 'gore-hall'], []).errors).toEqual([
+      'entry 0: expected an object',
+      'entry 1: expected an object',
+    ]);
+  });
+
+  describe('fields', () => {
+    it('reports missing fields', () => {
+      const entry: Partial<Location> = location();
+      delete entry.capturedBy;
+      expect(validateLocations([entry], [photo()]).errors).toEqual([
+        '"north-green-mid": missing "capturedBy"',
+      ]);
+    });
+
+    it('reports fields with the wrong type', () => {
+      const entry = { ...location(), lat: '39.68', indoor: 'no', notes: null };
+      expect(validateLocations([entry], [photo()]).errors).toEqual([
+        '"north-green-mid": "lat" should be a number',
+        '"north-green-mid": "indoor" should be true or false',
+        '"north-green-mid": "notes" should be a string',
+      ]);
+    });
+
+    it('rejects an empty name and a capturedAt that is not a date', () => {
+      const entry = location({ name: '  ', capturedAt: 'last Tuesday' });
+      expect(validateLocations([entry], [photo()]).errors).toEqual([
+        '"north-green-mid": "name" should be a non-empty string',
+        '"north-green-mid": "capturedAt" should be an ISO date string or null',
+      ]);
+    });
+
+    it('rejects NaN-like coordinates', () => {
+      const entry = location({ lng: Infinity });
+      expect(validateLocations([entry], [photo()]).errors).toEqual([
+        '"north-green-mid": "lng" should be a number',
+      ]);
+    });
+
+    it('reports unknown fields, which are usually typos', () => {
+      const entry = { ...location(), capturdBy: 'felix' };
+      expect(validateLocations([entry], [photo()]).errors).toEqual([
+        '"north-green-mid": unknown field "capturdBy"',
+      ]);
+    });
+
+    it('labels entries without a usable id by their position', () => {
+      const entry = location({ id: 7 as unknown as string });
+      expect(validateLocations([entry], [photo()]).errors).toContain(
+        'entry 0: "id" should be a string',
+      );
+    });
+  });
+
+  describe('ids', () => {
+    it('requires kebab-case', () => {
+      const entry = location({ id: 'North_Green', image: 'photos/North_Green.jpg' });
+      expect(validateLocations([entry], [photo('photos/North_Green.jpg')]).errors).toEqual([
+        '"North_Green": id should be kebab-case, like "memorial-hall-steps"',
+      ]);
+    });
+
+    it('rejects duplicates', () => {
+      const result = validateLocations([location(), location({ name: 'Copy' })], [photo()]);
+      expect(result.errors).toEqual(['"north-green-mid": id is used by more than one location']);
+    });
+
+    it('requires the image to be named after the id', () => {
+      const entry = location({ image: 'photos/green.jpg' });
+      expect(validateLocations([entry], [photo('photos/green.jpg')]).errors).toEqual([
+        '"north-green-mid": image should be "photos/north-green-mid.jpg" to match the id',
+      ]);
+    });
+  });
+
+  describe('photos', () => {
+    it('reports a missing photo', () => {
+      expect(validateLocations([location()], []).errors).toEqual([
+        '"north-green-mid": photo public/photos/north-green-mid.jpg not found; run npm run photos:web',
+      ]);
+    });
+
+    it('requires a 2:1 panorama', () => {
+      expect(validateLocations([location()], [photo(undefined, 4096, 3072)]).errors).toEqual([
+        '"north-green-mid": photo public/photos/north-green-mid.jpg is 4096x3072; the 360 viewer needs 2:1',
+      ]);
+    });
+
+    it('warns about photos no location uses', () => {
+      const result = validateLocations([location()], [photo(), photo('photos/old-spot.jpg')]);
+      expect(result).toEqual({
+        errors: [],
+        warnings: ['public/photos/old-spot.jpg is not used by any location'],
+      });
+    });
+  });
+
+  describe('coordinates', () => {
+    it('rejects coordinates outside the campus area', () => {
+      // 0, 0 is what some cameras write before they have a GPS fix.
+      expect(validateLocations([location({ lat: 0, lng: 0 })], [photo()]).errors).toEqual([
+        '"north-green-mid": 0, 0 is outside the campus area (lat 39.65 to 39.7, lng -75.78 to -75.72)',
+      ]);
+    });
+
+    it('catches swapped latitude and longitude', () => {
+      const entry = location({ lat: -75.75237, lng: 39.68029 });
+      expect(validateLocations([entry], [photo()]).errors).toHaveLength(1);
+    });
+
+    it('checks indoor locations too', () => {
+      const entry = location({ indoor: true, lat: 39.75 });
+      expect(validateLocations([entry], [photo()]).errors).toHaveLength(1);
+    });
+  });
+});
