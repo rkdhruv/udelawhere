@@ -35,3 +35,14 @@
 .map-pin-answer circle {
   fill: var(--color-white);
 }
+
+/* A label in the pin's head, such as a round number. Sized in the pin's 60 x 76 viewBox. */
+.map-pin text {
+  fill: var(--color-night-navy);
+  stroke: none;
+  font-family: var(--font-sign);
+  font-size: 26px;
+  font-weight: 850;
+  text-anchor: middle;
+  dominant-baseline: central;
+}

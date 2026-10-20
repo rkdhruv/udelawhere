@@ -1,11 +1,13 @@
 import type { CSSProperties } from 'react';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { stepProgress, useAnimationClock } from '../animation';
+import SummaryMap from '../components/SummaryMap';
 import { formatDistance, formatPoints } from '../format';
 import { totalPoints, type RoundRecord } from '../game';
+import { isFinished } from '../gameState';
 import { ROUTES } from '../routes';
-import { SAMPLE_ROUNDS } from '../sampleRounds';
 import { MAX_POINTS } from '../scoring';
+import { useGame } from '../useGame';
 import './Summary.css';
 
 /**
@@ -33,14 +35,19 @@ function RollingNumber({ current, final }: { current: string; final: string }) {
   );
 }
 
-interface SummaryProps {
-  /** Finished rounds in play order. Defaults to sample rounds until game state (#11) passes real ones. */
-  rounds?: readonly RoundRecord[];
+export default function Summary() {
+  const game = useGame();
+  // No game in this tab, such as a link opened on its own: start from Home.
+  if (!game || game.locations.length === 0) return <Navigate to={ROUTES.home} replace />;
+  // Opened before the last guess: go back and finish the game.
+  if (!isFinished(game)) return <Navigate to={ROUTES.game} replace />;
+  return <FinalScore rounds={game.rounds} />;
 }
 
-export default function Summary({ rounds = SAMPLE_ROUNDS }: SummaryProps) {
+/** The finished game's total, round-by-round table, and map. `rounds` is never empty. */
+function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
   const lastRowStartMs = rowStartMs(rounds.length - 1);
-  const endMs = rounds.length > 0 ? lastRowStartMs + COUNT_MS : 0;
+  const endMs = lastRowStartMs + COUNT_MS;
   const elapsedMs = useAnimationClock(endMs);
 
   const shown = rounds.map((round, i) => {
@@ -74,73 +81,72 @@ export default function Summary({ rounds = SAMPLE_ROUNDS }: SummaryProps) {
       </header>
 
       <section className="summary-body">
-        {rounds.length > 0 ? (
-          <table className="summary-rounds">
-            <caption className="summary-reveal" style={revealAt(450)}>
-              Rounds
-            </caption>
-            <thead className="summary-reveal" style={revealAt(450)}>
-              <tr>
-                <th scope="col">
-                  <span className="visually-hidden">Round</span>
-                </th>
-                <th scope="col">Location</th>
-                <th scope="col">Distance</th>
-                <th scope="col">Points</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rounds.map((round, i) => (
-                <tr
-                  key={round.locationId}
-                  className="summary-reveal"
-                  style={revealAt(rowStartMs(i))}
-                >
-                  <td className="summary-round-number">{i + 1}</td>
-                  <th scope="row">{round.locationName}</th>
-                  <td className="summary-number">
-                    <RollingNumber
-                      current={formatDistance(shown[i].distanceMeters)}
-                      final={formatDistance(round.distanceMeters)}
-                    />
-                  </td>
-                  <td className="summary-number">
-                    <RollingNumber
-                      current={formatPoints(shown[i].points)}
-                      final={formatPoints(round.points)}
-                    />
-                    <span className="summary-bar" aria-hidden="true">
-                      <span
-                        style={{
-                          width: `${(round.points / MAX_POINTS) * shown[i].progress * 100}%`,
-                        }}
-                      />
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot className="summary-reveal" style={revealAt(lastRowStartMs + ROW_STAGGER_MS)}>
-              <tr>
-                <td />
-                <th scope="row" colSpan={2}>
-                  Total
-                </th>
+        <table className="summary-rounds">
+          <caption className="summary-reveal" style={revealAt(450)}>
+            Rounds
+          </caption>
+          <thead className="summary-reveal" style={revealAt(450)}>
+            <tr>
+              <th scope="col">
+                <span className="visually-hidden">Round</span>
+              </th>
+              <th scope="col">Location</th>
+              <th scope="col">Distance</th>
+              <th scope="col">Points</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rounds.map((round, i) => (
+              <tr key={round.locationId} className="summary-reveal" style={revealAt(rowStartMs(i))}>
+                <td className="summary-round-number">{i + 1}</td>
+                <th scope="row">{round.locationName}</th>
                 <td className="summary-number">
-                  <RollingNumber current={formatPoints(shownTotal)} final={formatPoints(total)} />
+                  <RollingNumber
+                    current={formatDistance(shown[i].distanceMeters)}
+                    final={formatDistance(round.distanceMeters)}
+                  />
+                </td>
+                <td className="summary-number">
+                  <RollingNumber
+                    current={formatPoints(shown[i].points)}
+                    final={formatPoints(round.points)}
+                  />
+                  <span className="summary-bar" aria-hidden="true">
+                    <span
+                      style={{
+                        width: `${(round.points / MAX_POINTS) * shown[i].progress * 100}%`,
+                      }}
+                    />
+                  </span>
                 </td>
               </tr>
-            </tfoot>
-          </table>
-        ) : (
-          <p className="summary-empty summary-reveal" style={revealAt(450)}>
-            No rounds were played.
-          </p>
-        )}
+            ))}
+          </tbody>
+          <tfoot className="summary-reveal" style={revealAt(lastRowStartMs + ROW_STAGGER_MS)}>
+            <tr>
+              <td />
+              <th scope="row" colSpan={2}>
+                Total
+              </th>
+              <td className="summary-number">
+                <RollingNumber current={formatPoints(shownTotal)} final={formatPoints(total)} />
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <section
+          className="summary-map-section summary-reveal"
+          style={revealAt(endMs)}
+          aria-labelledby="summary-map-heading"
+        >
+          <h2 id="summary-map-heading">On the map</h2>
+          <SummaryMap rounds={rounds} />
+        </section>
 
         <nav
           className="summary-actions summary-reveal"
-          style={revealAt(endMs + 150)}
+          style={revealAt(endMs + 300)}
           aria-label="What next"
         >
           <Link to={ROUTES.game} className="summary-button summary-button-primary">

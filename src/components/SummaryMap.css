@@ -1,0 +1,32 @@
+.summary-map {
+  margin: 0;
+}
+
+/* Overrides the stroke Leaflet sets as SVG attributes. Matches the round result map's line. */
+.summary-map-line {
+  stroke: var(--color-night-navy);
+  stroke-width: 3;
+  stroke-dasharray: 6 8;
+}
+
+.summary-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
+.summary-map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.summary-map-legend-pin {
+  flex: none;
+  width: 0.9375rem;
+  height: 1.1875rem;
+}
