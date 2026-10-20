@@ -1,5 +1,6 @@
 // Checks data/locations.json and the photos in public/photos/ for mistakes that would break rounds:
-// missing or mistyped fields, duplicate ids, missing or non-2:1 photos, off-campus coordinates.
+// missing or mistyped fields, duplicate ids, missing or non-2:1 photos or previews, off-campus
+// coordinates.
 // Exits with an error if any are found. Usage: npm run validate
 
 import { readFile, readdir } from 'node:fs/promises';
@@ -19,16 +20,17 @@ try {
   process.exit(1);
 }
 
-// Only the top level: subfolders such as previews are checked separately.
-const files = (await readdir(path.join(publicDir, 'photos')))
-  .filter((file) => PHOTO_EXTENSIONS.test(file))
-  .sort();
-const photos: PhotoFile[] = await Promise.all(
-  files.map(async (file) => {
-    const { width, height } = await sharp(path.join(publicDir, 'photos', file)).metadata();
-    return { path: `photos/${file}`, width, height };
-  }),
-);
+// The full photos and their previews; any other subfolder is ignored.
+const photos: PhotoFile[] = [];
+for (const dir of ['photos', 'photos/preview']) {
+  const files = (await readdir(path.join(publicDir, dir)).catch(() => []))
+    .filter((file) => PHOTO_EXTENSIONS.test(file))
+    .sort();
+  for (const file of files) {
+    const { width, height } = await sharp(path.join(publicDir, dir, file)).metadata();
+    photos.push({ path: `${dir}/${file}`, width, height });
+  }
+}
 
 const { errors, warnings } = validateLocations(data, photos);
 for (const warning of warnings) console.warn(`warning: ${warning}`);

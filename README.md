@@ -59,10 +59,11 @@ npm run dev
    New photos are added with a placeholder name; fill in `name` and `capturedBy` by hand. It
    warns about photos without GPS and never overwrites names, notes, or indoor coordinates.
 3. `npm run photos:web` writes a 4096 x 2048 copy of each photo with all metadata (including GPS)
-   stripped to `public/photos/`, which the app serves. Only new or changed photos are rebuilt;
-   add `-- --force` to rebuild everything.
+   stripped to `public/photos/`, which the app serves, plus a 1024 x 512 preview (about 80 KB) to
+   `public/photos/preview/` that the game shows while the full photo downloads. Only new or
+   changed photos are rebuilt; add `-- --force` to rebuild everything.
 4. `npm run validate` checks every location's fields, id, photo, and coordinates; CI runs it too.
-5. Commit `data/locations.json` and the new files in `public/photos/`.
+5. Commit `data/locations.json` and the new files in `public/photos/` and `public/photos/preview/`.
 
 See [docs/photo-capture.md](docs/photo-capture.md) for taking the photos and handling indoor
 spots.
