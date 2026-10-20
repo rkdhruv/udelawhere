@@ -56,14 +56,16 @@ export default function PanoramaViewer({ src, preview, className }: PanoramaView
       // Set here rather than in the options above so the promise can be caught. The viewer
       // already shows and logs a failed load; leaving mid-download also rejects, because three.js
       // reports the cancelled download as a network error rather than an abort.
-      viewer.setPanorama(preview ?? src).catch(() => {});
+      const shown = viewer.setPanorama(preview ?? src).catch(() => {});
 
-      full.then((blob) => {
+      // Swap only once the preview has loaded or failed. Swapping earlier would cancel it, and a
+      // download cancelled mid-transfer is reported as a failed load, whose error message then
+      // covers the full photo.
+      Promise.all([full, shown]).then(([blob]) => {
         if (!blob || unmounted) return;
         fullUrl = URL.createObjectURL(blob);
         // Without a position or zoom, and without the transition, the viewer swaps the texture in
-        // place. If the preview hasn't shown yet, this cancels it, and a failed preview's error
-        // message is cleared.
+        // place. A failed preview's error message is cleared.
         viewer!.setPanorama(fullUrl, { transition: false, showLoader: false }).catch(() => {});
       });
     });
