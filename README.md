@@ -46,9 +46,10 @@ npm run dev
 | `npm test`                 | Run unit tests with Vitest                  |
 | `npm run photos:locations` | Update `data/locations.json` from photo GPS |
 | `npm run photos:web`       | Build web-sized photos in `public/photos/`  |
+| `npm run validate`         | Check `data/locations.json` and its photos  |
 | `npm run format`           | Format everything with Prettier             |
 | `npm run format:check`     | Check formatting without writing            |
-| `npm run check`            | Lint, typecheck, and format check           |
+| `npm run check`            | Lint, typecheck, format check, and validate |
 
 ## Adding photos
 
@@ -60,7 +61,8 @@ npm run dev
 3. `npm run photos:web` writes a 4096 x 2048 copy of each photo with all metadata (including GPS)
    stripped to `public/photos/`, which the app serves. Only new or changed photos are rebuilt;
    add `-- --force` to rebuild everything.
-4. Commit `data/locations.json` and the new files in `public/photos/`.
+4. `npm run validate` checks every location's fields, id, photo, and coordinates; CI runs it too.
+5. Commit `data/locations.json` and the new files in `public/photos/`.
 
 See [docs/photo-capture.md](docs/photo-capture.md) for taking the photos and handling indoor
 spots.
