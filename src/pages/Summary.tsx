@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate } from 'react-router';
 import { stepProgress, useAnimationClock } from '../animation';
 import SummaryMap from '../components/SummaryMap';
@@ -7,6 +7,7 @@ import { totalPoints, type RoundRecord } from '../game';
 import { isFinished } from '../gameState';
 import { ROUTES } from '../routes';
 import { MAX_POINTS } from '../scoring';
+import { shareResult, shareText, siteUrl, type ShareOutcome } from '../share';
 import { useGame } from '../useGame';
 import './Summary.css';
 
@@ -32,6 +33,41 @@ function RollingNumber({ current, final }: { current: string; final: string }) {
       <span className="summary-rolling-final">{final}</span>
       <span aria-hidden="true">{current}</span>
     </span>
+  );
+}
+
+/** What the status line says after a share, and for how long. */
+const SHARE_STATUS: Record<ShareOutcome, string> = {
+  shared: '',
+  cancelled: '',
+  copied: 'Copied! Paste it into a group chat.',
+  failed: "Couldn't share or copy. Try again.",
+};
+const SHARE_STATUS_MS = 4000;
+
+/** Shares a spoiler-free summary of the game, or copies it where there is no share sheet. */
+function ShareButton({ rounds }: { rounds: readonly RoundRecord[] }) {
+  const [outcome, setOutcome] = useState<ShareOutcome>();
+  const clearTimer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(clearTimer.current), []);
+
+  const share = async () => {
+    const result = await shareResult(shareText(rounds, siteUrl()));
+    window.clearTimeout(clearTimer.current);
+    setOutcome(result);
+    clearTimer.current = window.setTimeout(() => setOutcome(undefined), SHARE_STATUS_MS);
+  };
+
+  return (
+    <>
+      <button type="button" className="summary-button" onClick={share}>
+        {outcome === 'copied' ? 'Copied' : 'Share'}
+      </button>
+      {/* Always in the page, so screen readers announce it when the text changes. */}
+      <p className="summary-share-status" role="status">
+        {outcome && SHARE_STATUS[outcome]}
+      </p>
+    </>
   );
 }
 
@@ -152,6 +188,7 @@ function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
           <Link to={ROUTES.game} className="summary-button summary-button-primary">
             Play again
           </Link>
+          <ShareButton rounds={rounds} />
           <Link to={ROUTES.home} className="summary-button">
             Home
           </Link>

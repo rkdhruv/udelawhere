@@ -176,6 +176,11 @@
   font-weight: 800;
   text-align: center;
   text-decoration: none;
+  /* Share is a <button>; the rest are links. */
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
   transition:
     background-color 150ms ease-out,
     transform 150ms ease-out;
@@ -199,6 +204,16 @@
 .summary-button:focus-visible {
   outline: 3px solid var(--color-white);
   outline-offset: 3px;
+}
+
+/* Its own line under the buttons, with room kept for it so the page doesn't jump when it shows. */
+.summary-share-status {
+  flex-basis: 100%;
+  order: 1;
+  min-height: 1.5em;
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
 }
 
 /* Rolling numbers: the invisible final value and the counting value share one grid cell. */
