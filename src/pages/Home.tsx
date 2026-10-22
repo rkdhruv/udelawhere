@@ -58,7 +58,7 @@ export default function Home() {
           ))}
 
           <Link
-            to={ROUTES.game}
+            to={ROUTES.settings}
             className="home-play"
             onPointerEnter={() => setRippleReplays((n) => n + 1)}
           >

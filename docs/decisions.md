@@ -16,6 +16,7 @@ dig through chat history later.
 | 2026-10-08 | Location data lives in `data/locations.json` in the repo                      | Generated from photo GPS by `npm run photos:locations`, names filled in by hand   |
 | 2026-10-08 | The app is hosted on GitLab Pages and deploys on every push to `main`         | The `pages` job in `.gitlab-ci.yml`; no API keys needed                           |
 | 2026-10-14 | 360 viewer is Photo Sphere Viewer                                             | Drag, pinch, and scroll zoom; MIT; loads with the first panorama, not on Home     |
+| 2026-10-22 | Rounds per game: 3, 5, or 10 (default 5), picked before each game             | On the settings screen; capped at the location count; remembered                  |
 
 ## Open
 
@@ -23,4 +24,4 @@ dig through chat history later.
 - **Originals**: which shared folder holds the full-size originals (with GPS) so everyone can
   rebuild the web photos.
 - **Accounts**: whether players log in, and whether there is a leaderboard.
-- **Game modes**: rounds per game, time limits, movement between linked panoramas.
+- **Game modes**: time limits (#24), playing by campus area (#22), movement between linked panoramas.
