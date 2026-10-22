@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { isFinished, loadGame, newGame, recordGuess, saveGame, type Game } from './gameState';
 import { LOCATIONS } from './locations';
 import type { LatLng } from './scoring';
+import { loadSettings, type GameSettings } from './settings';
 
 /**
  * The game lives outside React so every screen reads the same one, and in sessionStorage so a
@@ -43,9 +44,17 @@ export function useGame(): Game | null {
   return useSyncExternalStore(subscribe, () => game);
 }
 
-/** Keeps the game in progress, or starts a new one if there is none or the last one is over. */
+/** Starts a new game with these settings, dropping any game in progress. */
+export function startGame(settings: GameSettings) {
+  update(newGame(LOCATIONS, settings.rounds));
+}
+
+/**
+ * Keeps the game in progress, or starts a new one with the remembered settings if there is none or
+ * the last one is over.
+ */
 export function resumeOrStartGame() {
-  if (!game || isFinished(game)) update(newGame(LOCATIONS));
+  if (!game || isFinished(game)) startGame(loadSettings());
 }
 
 /** Records the player's guess for the current round. */

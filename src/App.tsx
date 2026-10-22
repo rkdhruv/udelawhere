@@ -4,12 +4,14 @@ import Game from './pages/Game';
 import Home from './pages/Home';
 import NotFound from './pages/NotFound';
 import RoundResult from './pages/RoundResult';
+import Settings from './pages/Settings';
 import Summary from './pages/Summary';
 
 export default function App() {
   return (
     <Routes>
       <Route path={ROUTES.home} element={<Home />} />
+      <Route path={ROUTES.settings} element={<Settings />} />
       <Route path={ROUTES.game} element={<Game />} />
       <Route path={ROUTES.roundResult} element={<RoundResult />} />
       <Route path={ROUTES.summary} element={<Summary />} />
