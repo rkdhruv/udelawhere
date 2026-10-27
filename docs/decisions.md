@@ -20,6 +20,7 @@ dig through chat history later.
 | 2026-10-22 | Backend is Supabase; the app stays static on GitLab Pages                     | Comparison and plan in `docs/backend.md` (#28)                                    |
 | 2026-10-22 | Sign-in is optional; signed-in players get a profile                          | Profile holds a display name and settings; guests play as before                  |
 | 2026-10-22 | Add a leaderboard, scored by Supabase, not the browser                        | Ranked separately for 3, 5, and 10 rounds; signed-in players only                 |
+| 2026-10-27 | A photo that fails to load offers Retry; the viewer needs WebGL 2             | A failed full photo keeps the preview up; no WebGL 2 shows a message, no fallback |
 
 ## Open
 
