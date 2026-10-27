@@ -98,8 +98,11 @@ def check(area, data_dir, out_dir, log=print):
 
     pts = dict(np.load(Path(data_dir).expanduser() / area / "points.npz"))
     by_name = {b["name"]: b for b in report["buildings"]}
+    # the Green's landmarks where the area has them, else the area's six largest named buildings
+    names = [n for n in CHECKED if n in by_name] or [
+        b["name"] for b in sorted(report["buildings"], key=lambda b: -b["area_m2"]) if b["name"]][:6]
     rows = []
-    for bname in CHECKED:
+    for bname in names:
         b = by_name.get(bname)
         if not b:
             continue

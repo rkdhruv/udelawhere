@@ -11,6 +11,11 @@
       "min": [-230, -290],
       "max": [230, 360],
       "note": "North and South Green, from Morris Library to Old College, Mitchell to Evans Hall"
+    },
+    "south_academy": {
+      "min": [-60, -590],
+      "max": [305, -326],
+      "note": "South Academy Street by Laurel Hall: the niche, Laurel Hall, behind Smyth Hall, the Perkins garage roof"
     }
   }
 }

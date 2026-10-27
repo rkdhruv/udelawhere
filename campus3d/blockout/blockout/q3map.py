@@ -3,8 +3,12 @@
 Coordinates are Source units (1 inch), which Shake Mod's CS:GO movement assumes: a player is
 32 x 32 x 72 units with the origin at the feet, and steps up 18. Every plane point is an integer.
 q3map2 takes a side's normal as (p2 - p0) x (p1 - p0), pointing out of the brush (Shake Mod's
-gen_flat_map.py), and the side lines are in the standard Quake format:
-  ( x y z ) ( x y z ) ( x y z ) shader xoffset yoffset rotation xscale yscale contents flags value
+gen_flat_map.py). The side lines are in the Valve 220 format, as Shake Mod's mapconv.py writes,
+so each face can carry its own texture axes:
+  ( p0 ) ( p1 ) ( p2 ) shader [ ux uy uz u_shift ] [ vx vy vz v_shift ] 0 u_scale v_scale contents 0 0
+A point P on the face lands on texel (P . u / u_scale + u_shift, P . v / v_scale + v_shift), with
+P in units and the scales in units a texel. That places a photo texture exactly: the aerial photo
+by plan position, a wall's texture along the wall.
 
 The world is sealed by a box of sky brushes just outside the area. Terrain and buildings are
 detail brushes (contents 0x8000000), so they don't split the BSP tree; the sky box alone is
@@ -68,26 +72,40 @@ def tga(base, minor, major):
     return header + px[:, :, ::-1].tobytes()
 
 
+def world_axes(normal):
+    """World-aligned texture axes by the normal's dominant axis, as Hammer lays out a new face, at
+    the placeholder textures' scale: (u, u_shift, v, v_shift, u_scale, v_scale)."""
+    ax = int(np.argmax(np.abs(normal)))
+    u, v = {2: ((1, 0, 0), (0, -1, 0)), 0: ((0, 1, 0), (0, 0, -1)), 1: ((1, 0, 0), (0, 0, -1))}[ax]
+    return u, 0.0, v, 0.0, TEX_SCALE, TEX_SCALE
+
+
 class Brush:
-    """A convex brush: faces as (vertices, shader), vertices integer (x, y, z) points."""
+    """A convex brush: faces as (vertices, shader) or (vertices, shader, axes), vertices integer
+    (x, y, z) points and axes as world_axes returns them; a face without axes gets world_axes."""
 
     def __init__(self, faces, detail=True):
         self.faces = faces
         self.detail = detail
 
     def lines(self):
-        verts = np.array([v for f, _ in self.faces for v in f], dtype=float)
+        verts = np.array([v for f in self.faces for v in f[0]], dtype=float)
         centre = verts.mean(axis=0)
         out = []
-        for poly, shader in self.faces:
+        for face in self.faces:
+            poly, shader = face[0], face[1]
             p = np.array(poly, dtype=float)
             p0, p1, p2 = _three(p)
             n = np.cross(p2 - p0, p1 - p0)
             if np.dot(n, p.mean(axis=0) - centre) < 0:
                 p1, p2 = p2, p1
+                n = -n
+            u, us, v, vs, su, sv = face[2] if len(face) > 2 and face[2] is not None else world_axes(n)
             pts = " ".join(f"( {int(a[0])} {int(a[1])} {int(a[2])} )" for a in (p0, p1, p2))
+            ax = (f"[ {u[0]:.6f} {u[1]:.6f} {u[2]:.6f} {us:.4f} ] "
+                  f"[ {v[0]:.6f} {v[1]:.6f} {v[2]:.6f} {vs:.4f} ]")
             flags = DETAIL if self.detail else 0
-            out.append(f"{pts} {NS}/{shader} 0 0 0 {TEX_SCALE:.6f} {TEX_SCALE:.6f} {flags} 0 0")
+            out.append(f"{pts} {NS}/{shader} {ax} 0 {su:.6f} {sv:.6f} {flags} 0 0")
         return out
 
 
@@ -101,22 +119,40 @@ def _three(p):
     return a, b, c
 
 
-def prism(poly, z0, z1, top="roof", side="wall", bottom="nodraw"):
-    """A vertical prism over a convex polygon [(x, y), ...] from z0 to z1."""
+def prism(poly, z0, z1, top="roof", side="wall", bottom="nodraw", top_axes=None, sides=None):
+    """A vertical prism over a convex polygon [(x, y), ...] from z0 to z1. sides maps an edge's
+    index (from vertex k to k + 1) to its (shader, axes)."""
     ring = [tuple(map(int, v)) for v in poly]
-    faces = [([(x, y, z1) for x, y in ring], top), ([(x, y, z0) for x, y in ring], bottom)]
+    faces = [([(x, y, z1) for x, y in ring], top, top_axes), ([(x, y, z0) for x, y in ring], bottom)]
     for k in range(len(ring)):
         (ax, ay), (bx, by) = ring[k], ring[(k + 1) % len(ring)]
-        faces.append(([(ax, ay, z0), (bx, by, z0), (bx, by, z1), (ax, ay, z1)], side))
+        shader, axes = (sides or {}).get(k, (side, None))
+        faces.append(([(ax, ay, z0), (bx, by, z0), (bx, by, z1), (ax, ay, z1)], shader, axes))
     return Brush(faces)
 
 
-def terrain_prism(tri, depth=16):
+def plan_axes(x0, y1, metres_x, metres_y, units_per_metre):
+    """Texture axes that lay an image over the plan: its top-left pixel at (x0, y1) metres, each
+    pixel metres_x across and metres_y down."""
+    su, sv = metres_x * units_per_metre, metres_y * units_per_metre
+    return (1, 0, 0), -x0 * units_per_metre / su, (0, -1, 0), y1 * units_per_metre / sv, su, sv
+
+
+def wall_axes(a, b, z_top, width, height, pixels_w, pixels_h):
+    """Texture axes that lay an image along a wall from a to b (units, plan), its top row at
+    z_top, width by height units over pixels_w by pixels_h texels."""
+    e = np.array([b[0] - a[0], b[1] - a[1], 0.0], dtype=float)
+    e /= np.linalg.norm(e)
+    su, sv = width / pixels_w, height / pixels_h
+    return tuple(e), -(a[0] * e[0] + a[1] * e[1]) / su, (0, 0, -1), z_top / sv, su, sv
+
+
+def terrain_prism(tri, depth=16, shader="ground", axes=None):
     """A brush under one terrain triangle [(x, y, z)] * 3: the triangle on top, a flat bottom
     depth units below its lowest corner, and nodraw sides."""
     tri = [tuple(map(int, v)) for v in tri]
     zb = min(v[2] for v in tri) - depth
-    faces = [(tri, "ground"), ([(x, y, zb) for x, y, _ in tri], "nodraw")]
+    faces = [(tri, shader, axes), ([(x, y, zb) for x, y, _ in tri], "nodraw")]
     for k in range(3):
         a, b = tri[k], tri[(k + 1) % 3]
         faces.append(([(a[0], a[1], zb), (b[0], b[1], zb), b, a], "nodraw"))
@@ -151,13 +187,29 @@ def _box_faces(x0, y0, z0, x1, y1, z1):
     ]
 
 
-def write(base, name, brushes, spawns, message):
-    """Writes base/baseq3/{maps/<name>.map, scripts/, textures/} for compile.sh."""
+PHOTO_SHADER = """
+textures/{ns}/{name}
+{{
+	qer_editorimage textures/{ns}/{name}.jpg
+	surfaceparm nolightmap
+	{{
+		map textures/{ns}/{name}.jpg
+		rgbGen identity
+	}}
+}}
+"""
+
+
+def write(base, name, brushes, spawns, message, photos=()):
+    """Writes base/baseq3/{maps/<name>.map, scripts/, textures/} for compile.sh. photos are
+    textures (.name, .image) from real imagery: they already hold the scene's light, so their
+    shaders take no lightmap and draw at full brightness."""
     q3 = Path(base) / "baseq3"
     for sub in ("maps", "scripts", f"textures/{NS}"):
         (q3 / sub).mkdir(parents=True, exist_ok=True)
     lines = ["// Generated by campus3d/blockout: do not edit by hand", "// entity 0", "{",
-             '"classname" "worldspawn"', f'"message" "{message}"', '"_ambient" "40"',
+             '"classname" "worldspawn"', '"mapversion" "220"', f'"message" "{message}"',
+             '"_ambient" "40"',
              # coarser lightmaps: a quarter of the luxels, plenty for a blockout
              '"_lightmapscale" "2"',
              # Shake Mod places Source-lineage spawns at the feet and runs world/source on them
@@ -169,7 +221,10 @@ def write(base, name, brushes, spawns, message):
         lines += [f"// entity {i}", "{", '"classname" "info_player_counterterrorist"',
                   '"origin" "%d %d %d"' % tuple(origin), f'"angle" "{angle}"', "}"]
     (q3 / "maps" / f"{name}.map").write_text("\n".join(lines) + "\n")
-    (q3 / "scripts" / f"{NS}.shader").write_text(SHADERS)
+    (q3 / "scripts" / f"{NS}.shader").write_text(
+        SHADERS + "".join(PHOTO_SHADER.format(ns=NS, name=t.name) for t in photos))
+    for t in photos:
+        t.image.save(q3 / "textures" / NS / f"{t.name}.jpg", quality=88)
     (q3 / "scripts" / "custinfoparms.txt").write_text(CUSTINFOPARMS)
     for tex, colours in TEXTURES.items():
         (q3 / "textures" / NS / f"{tex}.tga").write_bytes(tga(*colours))

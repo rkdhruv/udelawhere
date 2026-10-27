@@ -4,6 +4,7 @@
 Writes, under DATA/<area>/:
   osm.xml      the OSM API's map call for the area plus a margin
   points.npz   the lidar points in the area plus a margin, in local metres (frame.json)
+  ortho.jpg    the 2024 aerial photo of the area plus a margin, north up (ortho.json: its box)
   sources.json where each came from, when, and its licence
 The lidar's EPT nodes are cached under DATA/ept-cache/, so a second run downloads nothing.
 """
@@ -17,6 +18,7 @@ import numpy as np
 
 from .ept import EPT, USER_AGENT
 from .frame import Frame
+from .imagery import SOURCE as ORTHO_SOURCE, fetch_ortho
 
 LIDAR = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/DE_Statewide_1_B23"
 OSM_API = "https://api.openstreetmap.org/api/0.6/map"
@@ -51,6 +53,8 @@ def fetch(area, data_dir, log=print):
     with urllib.request.urlopen(req, timeout=300) as r:
         (out / "osm.xml").write_bytes(r.read())
 
+    fetch_ortho(frame, wide, out, log=log)
+
     ept = EPT(LIDAR, Path(data_dir).expanduser() / "ept-cache")
     mbox = frame.mercator_box(wide)
     done = []
@@ -82,7 +86,7 @@ def fetch(area, data_dir, log=print):
         "lidar_nodes": n_nodes,
         "lidar_points": count,
         "lidar_points_per_m2": round(count / area_m2, 1),
-        "sources": SOURCES,
+        "sources": {**SOURCES, "ortho": ORTHO_SOURCE},
     }
     (out / "sources.json").write_text(json.dumps(sources, indent=2) + "\n")
     log(f"{count:,} points ({sources['lidar_points_per_m2']}/m²) from {n_nodes} nodes -> {out}")

@@ -26,11 +26,19 @@ podman build -t udcampus-q3map2 -f q3map2.Containerfile .   # q3map2, about 3 mi
 ## Use
 
 ```sh
-uv run blockout fetch green     # OSM and lidar for the area, into the data folder
+uv run blockout fetch green     # OSM, lidar and the 2024 aerial photo, into the data folder
 uv run blockout build green     # out/green/: green.glb, preview.png, report.json, the .map
 uv run blockout compile green   # q3map2, then out/green/zz-ud_green.pk3
 uv run blockout check green     # the compiled map against the lidar
 uv run pytest
+```
+
+With real imagery: the aerial photo (from `fetch`) always goes on the ground and roofs, and Orb
+panoramas paint the walls they see. `--spawn` stands the spawns where one of them was taken:
+
+```sh
+uv run blockout build south_academy --panoramas ~/tmp/campus3d-data/panoramas/2026-10-27 \
+  --spawn niche-south-academy
 ```
 
 Areas are rectangles in `campus3d/frame.json`, in metres from the frame's origin. The data folder
@@ -85,6 +93,24 @@ that: misplaced or mis-sized buildings show up side by side.
     ground near the origin.
   - Textures and shaders are generated (`udcampus/*`), so the map holds no third-party asset.
   - The tiles show a 1 m grid, which helps judge scale and speed.
+- **Textures from real imagery** (`imagery.py`, `panorama.py`, `texture.py`).
+  - The ground and roofs wear Delaware's 2024 aerial photo (0.15 m a pixel), as one image
+    mapped by plan position, so it has no seams.
+  - Orb writes each panorama's compass heading (GPano `PoseHeadingDegrees`) beside its GPS, so a
+    panorama can be placed in the frame. Its camera stands 1.5 m above the ground there; grid
+    north is corrected to true north. Panoramas that see almost no sky (indoors) are left out.
+  - Each outside wall within 70 m of a panorama that sees it gets its own texture, 8 cm a texel:
+    every texel is a point on the wall, coloured from the panorama that sees it nearest and most
+    head on, unless another building stands in the way. Texels that only see sky (where the
+    flat roof stands above the real eave) or nothing take the wall's average colour. A wall
+    seen on less than a quarter of it keeps the placeholder brick.
+  - Faces carry Valve 220 texture axes, which place each image exactly; q3map2 read them back
+    within a millionth of the image. Photo textures are drawn at full brightness, since they
+    already hold the light.
+  - The GPS and compass put a panorama within a few metres and degrees (an overlay of the
+    blockout's outlines on the niche panorama lines up within a few degrees). Seen from where it
+    was taken, a wall looks like the photograph; walking away, the differences between the
+    blockout and the real building show as stretching.
 - **Compile** (`compile.py`). The BSP and light stages of Shake Mod's own `compile.sh`, in
   `q3map2.Containerfile`'s image, at the q3map2 commit Shake Mod pins. That image builds on arm64
   as well as amd64; Shake Mod's own image is amd64 only.
@@ -102,6 +128,13 @@ that: misplaced or mis-sized buildings show up side by side.
 | `check`: roofs against lidar | 6 of 6 within 0.01 m                                    |
 | Whole run (build, compile)   | about 45 s                                              |
 
+## South Academy Street, 2026-10-27
+
+The area around the niche (`south_academy`, 365 × 264 m) with the October 27 panoramas: 1,404
+terrain triangles and 34 buildings (1,544 brushes), the aerial photo on the ground and roofs, and
+39 walls painted from 6 outdoor panoramas. The spawns stand at the niche, facing its panorama's
+centre. It compiles in about 10 s, and `check` passes.
+
 ## Not modelled yet
 
 - Roof shapes: every roof is flat at its 90th percentile, so a pitched roof is a block as tall as
@@ -110,10 +143,15 @@ that: misplaced or mis-sized buildings show up side by side.
   terrain.
 - Buildings missing from OSM, or built after spring 2023.
 - Building interiors and archways: every building is solid.
+- Trees and people in the panoramas, which end up painted on walls, and the walls no panorama
+  sees, which keep the placeholder.
+- A sky from the panoramas: the sky is still plain.
 
 ## Data and licences
 
-The outputs contain OpenStreetMap data (ODbL 1.0: credit "© OpenStreetMap contributors") and
-USGS 3DEP lidar (public domain; please acknowledge the USGS). The map's message line says so.
-Outputs aren't committed here: data stays out of git. Don't commit them to Shake Mod either: its
+The outputs contain OpenStreetMap data (ODbL 1.0: credit "© OpenStreetMap contributors"), USGS
+3DEP lidar (public domain; please acknowledge the USGS), Delaware's 2024 aerial imagery (State of
+Delaware and Sanborn Map Company, provided as is) and, when painted, the team's panoramas. The
+map's message line says so. Outputs aren't committed here: data stays out of git. Don't commit
+them to Shake Mod either: its
 guardrails forbid third-party assets there, and OSM-derived geometry counts as one.

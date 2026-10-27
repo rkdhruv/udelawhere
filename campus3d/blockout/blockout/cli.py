@@ -22,6 +22,8 @@ def main(argv=None):
     b = sub.add_parser("build", help="build an area's blockout")
     b.add_argument("area")
     b.add_argument("--out", default="out", help="output folder (default: %(default)s)")
+    b.add_argument("--panoramas", help="a folder of Orb panoramas to paint the walls with")
+    b.add_argument("--spawn", help="a panorama's name: put the spawns where it was taken")
     c = sub.add_parser("compile", help="compile an area's map and pack its pk3")
     c.add_argument("area")
     c.add_argument("--out", default="out", help="output folder (default: %(default)s)")
@@ -36,7 +38,7 @@ def main(argv=None):
         fetch(a.area, a.data)
     elif a.cmd == "build":
         from .build import build
-        build(a.area, a.data, a.out)
+        build(a.area, a.data, a.out, panoramas=a.panoramas, spawn=a.spawn)
     elif a.cmd == "compile":
         from .compile import compile_map
         compile_map(a.area, a.out, light=not a.no_light)

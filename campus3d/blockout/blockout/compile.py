@@ -43,7 +43,8 @@ def compile_map(area, out_dir, image=IMAGE, light=True, log=print):
 
     pk3 = out / f"zz-{name}.pk3"
     files = [bsp, base / "baseq3" / "scripts" / f"{NS}.shader",
-             *sorted((base / "baseq3" / "textures" / NS).glob("*.tga"))]
+             *sorted((base / "baseq3" / "textures" / NS).glob("*.tga")),
+             *sorted((base / "baseq3" / "textures" / NS).glob("*.jpg"))]
     with zipfile.ZipFile(pk3, "w", zipfile.ZIP_DEFLATED) as z:
         for path in files:
             info = zipfile.ZipInfo(str(path.relative_to(base / "baseq3")), STAMP)
