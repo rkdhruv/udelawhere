@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDistance, formatPoints } from './format';
+import { formatDay, formatDistance, formatPoints } from './format';
 
 describe('formatPoints', () => {
   it('groups thousands', () => {
@@ -29,5 +29,17 @@ describe('formatDistance', () => {
   it('shows one decimal of a kilometer', () => {
     expect(formatDistance(1234)).toBe('1.2 km');
     expect(formatDistance(12_960)).toBe('13.0 km');
+  });
+});
+
+describe('formatDay', () => {
+  it('gives the month and day', () => {
+    expect(formatDay('2026-10-27')).toBe('October 27');
+    expect(formatDay('2027-01-05')).toBe('January 5');
+  });
+
+  it('keeps the first and last days of a month', () => {
+    expect(formatDay('2026-11-01')).toBe('November 1');
+    expect(formatDay('2026-12-31')).toBe('December 31');
   });
 });

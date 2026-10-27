@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { formatPoints } from '../format';
+import { totalPoints } from '../game';
+import { isFinished } from '../gameState';
 import { ROUTES } from '../routes';
 import { MAX_POINTS, PERFECT_RADIUS_M, scoreForDistance } from '../scoring';
+import { startDaily, todaysDaily } from '../useGame';
 import './Home.css';
 
 /**
@@ -15,6 +18,40 @@ const RINGS = [
   { meters: 200, radius: 74 },
   { meters: 500, radius: 98 },
 ].map((ring) => ({ ...ring, points: scoreForDistance(ring.meters) }));
+
+/** Today's daily challenge: starts it, picks it up, or shows its result once played. */
+function DailyChallenge() {
+  const navigate = useNavigate();
+  // How far the player has got with today's challenge, as of arriving on Home.
+  const [daily] = useState(todaysDaily);
+  const played = daily.rounds.length;
+  const rounds = daily.locations.length;
+
+  let label = 'Daily challenge';
+  let note = `Today's ${rounds} spots, the same for everyone. New ones at midnight.`;
+  if (isFinished(daily)) {
+    const total = formatPoints(totalPoints(daily.rounds));
+    const possible = formatPoints(rounds * MAX_POINTS);
+    label = "See today's result";
+    note = `You scored ${total} of ${possible} today. A new challenge starts at midnight.`;
+  } else if (played > 0) {
+    label = 'Continue daily challenge';
+    note = `You're on round ${played + 1} of ${rounds}.`;
+  }
+
+  return (
+    <div className="home-daily">
+      <button
+        type="button"
+        className="home-daily-button"
+        onClick={() => navigate(isFinished(startDaily()) ? ROUTES.summary : ROUTES.game)}
+      >
+        {label}
+      </button>
+      <p className="home-daily-note">{note}</p>
+    </div>
+  );
+}
 
 export default function Home() {
   const [bullseye, fifty, twoHundred] = RINGS;
@@ -68,6 +105,8 @@ export default function Home() {
             <span className="home-play-text">Play</span>
           </Link>
         </div>
+
+        <DailyChallenge />
       </section>
 
       <section className="home-steps" aria-labelledby="home-how-to-play">

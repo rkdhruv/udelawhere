@@ -123,6 +123,40 @@
   border-radius: 0.5rem;
 }
 
+/* Daily challenge: under the target, quieter than Play. */
+
+.home-daily {
+  margin-top: 2.5rem;
+}
+
+.home-daily-button {
+  padding: 0.75rem 1.5rem;
+  border: 2px solid var(--color-white);
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--color-white);
+  font: 800 1.125rem var(--font-sign);
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.home-daily-button:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.home-daily-button:focus-visible {
+  outline: 3px solid var(--color-pin-gold);
+  outline-offset: 3px;
+}
+
+.home-daily-note {
+  max-width: 24rem;
+  margin: 0.75rem auto 0;
+  color: var(--color-fog);
+  font-size: 0.9375rem;
+  text-wrap: balance;
+}
+
 /* How to play */
 
 .home-steps {

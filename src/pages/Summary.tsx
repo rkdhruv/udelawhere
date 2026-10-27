@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate } from 'react-router';
 import { stepProgress, useAnimationClock } from '../animation';
 import SummaryMap from '../components/SummaryMap';
-import { formatDistance, formatPoints } from '../format';
+import { formatDay, formatDistance, formatPoints } from '../format';
 import { totalPoints, type RoundRecord } from '../game';
 import { isFinished } from '../gameState';
 import { ROUTES } from '../routes';
@@ -77,11 +77,14 @@ export default function Summary() {
   if (!game || game.locations.length === 0) return <Navigate to={ROUTES.home} replace />;
   // Opened before the last guess: go back and finish the game.
   if (!isFinished(game)) return <Navigate to={ROUTES.game} replace />;
-  return <FinalScore rounds={game.rounds} />;
+  return <FinalScore rounds={game.rounds} daily={game.daily} />;
 }
 
-/** The finished game's total, round-by-round table, and map. `rounds` is never empty. */
-function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
+/**
+ * The finished game's total, round-by-round table, and map. `rounds` is never empty. For a daily
+ * challenge, `daily` is its day; starting the challenge again once it is played lands here too.
+ */
+function FinalScore({ rounds, daily }: { rounds: readonly RoundRecord[]; daily?: string }) {
   const lastRowStartMs = rowStartMs(rounds.length - 1);
   const endMs = lastRowStartMs + COUNT_MS;
   const elapsedMs = useAnimationClock(endMs);
@@ -102,7 +105,9 @@ function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
   return (
     <main className="summary">
       <header className="summary-hero">
-        <h1 className="summary-title summary-reveal">Final score</h1>
+        <h1 className="summary-title summary-reveal">
+          {daily ? `Daily challenge, ${formatDay(daily)}` : 'Final score'}
+        </h1>
         <p className="summary-total">
           <span
             className={`summary-total-points summary-reveal${done && total > 0 ? ' summary-total-done' : ''}`}
@@ -185,8 +190,9 @@ function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
           style={revealAt(endMs + 300)}
           aria-label="What next"
         >
+          {/* Starts a regular game with the remembered settings: a daily challenge plays once. */}
           <Link to={ROUTES.game} className="summary-button summary-button-primary">
-            Play again
+            {daily ? 'Play a regular game' : 'Play again'}
           </Link>
           <ShareButton rounds={rounds} />
           <Link to={ROUTES.home} className="summary-button">

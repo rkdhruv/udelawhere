@@ -9,3 +9,10 @@ export function formatDistance(meters: number): string {
   if (rounded < 1000) return `${rounded} m`;
   return `${(meters / 1000).toFixed(1)} km`;
 }
+
+const DAY = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+/** `2026-10-27` -> `October 27`. Read as a UTC date, so the viewer's own time zone can't shift it. */
+export function formatDay(date: string): string {
+  return DAY.format(new Date(`${date}T00:00:00Z`));
+}
