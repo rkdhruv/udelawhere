@@ -111,6 +111,14 @@ describe('saveGame and loadGame', () => {
     });
   });
 
+  it("keep a daily challenge's day", () => {
+    const daily = { ...game, daily: '2026-10-27' };
+    const saved = JSON.parse(JSON.stringify(saveGame(daily)));
+    expect(saved.daily).toBe('2026-10-27');
+    expect(loadGame(saved, EIGHT_SPOTS)).toEqual(daily);
+    expect(recordGuess(daily, { lat: 39.68, lng: -75.75 }).daily).toBe('2026-10-27');
+  });
+
   it.each([
     ['nothing', null],
     ['a string', 'game'],
@@ -126,6 +134,7 @@ describe('saveGame and loadGame', () => {
       { locationIds: ['spot-1'], guesses: [{ lat: '39.68', lng: -75.75 }] },
     ],
     ['no guesses list', { locationIds: ['spot-1'] }],
+    ['a daily day that is not a date', { locationIds: ['spot-1'], guesses: [], daily: 'today' }],
   ])('reject %s', (_, saved) => {
     expect(loadGame(saved, EIGHT_SPOTS)).toBeNull();
   });

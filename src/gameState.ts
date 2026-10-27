@@ -11,12 +11,15 @@ export interface Game {
   locations: CampusLocation[];
   /** Finished rounds, in play order. The round being played is the next one. */
   rounds: RoundRecord[];
+  /** For a daily challenge, its day as YYYY-MM-DD (see `src/daily.ts`). */
+  daily?: string;
 }
 
 /** What is saved across a page refresh: enough to replay the game, and nothing derived. */
 export interface SavedGame {
   locationIds: string[];
   guesses: LatLng[];
+  daily?: string;
 }
 
 /** Starts a game on `rounds` different locations, picked at random. */
@@ -63,6 +66,7 @@ export function saveGame(game: Game): SavedGame {
   return {
     locationIds: game.locations.map((location) => location.id),
     guesses: game.rounds.map((round) => round.guess),
+    ...(game.daily !== undefined && { daily: game.daily }),
   };
 }
 
@@ -72,20 +76,29 @@ const isLatLng = (value: unknown): value is LatLng =>
   Number.isFinite((value as LatLng).lat) &&
   Number.isFinite((value as LatLng).lng);
 
+const isDay = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
 /**
  * Rebuilds a saved game by replaying its guesses against today's locations and scoring. Returns
  * null if it is malformed or names a location that no longer exists.
  */
 export function loadGame(saved: unknown, from: readonly CampusLocation[]): Game | null {
   if (typeof saved !== 'object' || saved === null) return null;
-  const { locationIds, guesses } = saved as Partial<SavedGame>;
+  const { locationIds, guesses, daily } = saved as Partial<SavedGame>;
   if (!Array.isArray(locationIds) || locationIds.length === 0) return null;
   if (new Set(locationIds).size !== locationIds.length) return null;
   if (!Array.isArray(guesses) || guesses.length > locationIds.length) return null;
   if (!guesses.every(isLatLng)) return null;
+  if (daily !== undefined && !isDay(daily)) return null;
 
   const locations = locationIds.map((id) => from.find((location) => location.id === id));
   if (locations.some((location) => location === undefined)) return null;
 
-  return guesses.reduce(recordGuess, { locations: locations as CampusLocation[], rounds: [] });
+  const start: Game = {
+    locations: locations as CampusLocation[],
+    rounds: [],
+    ...(daily !== undefined && { daily }),
+  };
+  return guesses.reduce(recordGuess, start);
 }
