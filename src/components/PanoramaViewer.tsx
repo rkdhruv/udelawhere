@@ -26,27 +26,45 @@ interface LoadState {
   failed?: 'photo' | 'viewer';
 }
 
-let webGL2: boolean | undefined;
+/** What the browser lacks to run the viewer, if anything. */
+type Missing = 'webgl' | 'storage' | null;
 
-/** Whether the browser can run the viewer, which draws with WebGL 2. Checked once per page. */
-function supportsWebGL(): boolean {
-  if (webGL2 === undefined) {
-    try {
-      const context = document.createElement('canvas').getContext('webgl2');
-      webGL2 = context !== null;
-      // Browsers cap how many WebGL contexts a page can hold, so free this one.
-      context?.getExtension('WEBGL_lose_context')?.loseContext();
-    } catch {
-      webGL2 = false;
-    }
+let checked: Missing | undefined;
+
+/** What the browser lacks to run the viewer. Checked once per page, before its code downloads. */
+function missingForViewer(): Missing {
+  checked ??= !hasWebGL2() ? 'webgl' : !hasLocalStorage() ? 'storage' : null;
+  return checked;
+}
+
+/** The viewer draws with WebGL 2. */
+function hasWebGL2(): boolean {
+  try {
+    const context = document.createElement('canvas').getContext('webgl2');
+    // Browsers cap how many WebGL contexts a page can hold, so free this one.
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return context !== null;
+  } catch {
+    return false;
   }
-  return webGL2;
+}
+
+/**
+ * The viewer reads localStorage as it starts, and can't start where reading it throws, as it does
+ * in browsers set to block site data.
+ */
+function hasLocalStorage(): boolean {
+  try {
+    return window.localStorage !== null;
+  } catch {
+    return false;
+  }
 }
 
 /**
  * A 360 photo the player can look around in: drag to turn, scroll or pinch to zoom. Shows a
  * loading indicator until the photo (or its preview) is on screen, a message with Retry if it
- * fails to load, and a message instead of the viewer in browsers without WebGL 2.
+ * fails to load, and a message instead of the viewer in browsers that can't run it.
  */
 export default function PanoramaViewer(props: PanoramaViewerProps) {
   // Each attempt gets a fresh viewer and state; Retry starts another.
@@ -64,11 +82,11 @@ function Panorama({
   onRetry,
 }: PanoramaViewerProps & { onRetry: () => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [webGL] = useState(supportsWebGL);
+  const [missing] = useState(missingForViewer);
   const [{ shown, failed }, setState] = useState<LoadState>({ shown: 'nothing' });
 
   useEffect(() => {
-    if (!webGL) return;
+    if (missing) return;
     let viewer: Viewer | undefined;
     let unmounted = false;
     const objectUrls: string[] = [];
@@ -97,7 +115,7 @@ function Panorama({
       try {
         // Imported here rather than at the top so the viewer and three.js (most of the app's code
         // by size) load with the first panorama, not with the home screen.
-        const { Viewer } = await import('@photo-sphere-viewer/core');
+        const { SYSTEM, Viewer } = await import('@photo-sphere-viewer/core');
         if (unmounted) return;
         viewer = new Viewer({
           container: containerRef.current!,
@@ -106,6 +124,9 @@ function Panorama({
           // Open fully zoomed out, so the player sees as much of the spot as possible.
           defaultZoomLvl: 0,
         });
+        // A viewer that finds it can't run in this browser stops short of starting, and showing a
+        // photo in it would throw. missingForViewer should have caught that already.
+        if (!SYSTEM.loaded) throw new Error('The 360 viewer could not start in this browser');
       } catch (error) {
         warn('360 viewer', error);
         update({ shown: 'nothing', failed: 'viewer' });
@@ -146,7 +167,7 @@ function Panorama({
       viewer?.destroy();
       objectUrls.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [webGL, src, preview]);
+  }, [missing, src, preview]);
 
   return (
     <div className={className ? `panorama-viewer ${className}` : 'panorama-viewer'}>
@@ -157,7 +178,7 @@ function Panorama({
         aria-label="360° photo of the spot to guess. Drag to look around."
       />
       <LoadStatus
-        webGL={webGL}
+        missing={missing}
         shown={shown}
         failed={failed}
         // The game survives a page reload, so retrying the viewer's code with one loses nothing.
@@ -172,18 +193,30 @@ function Panorama({
  * only the preview.
  */
 function LoadStatus({
-  webGL,
+  missing,
   shown,
   failed,
   onRetry,
-}: LoadState & { webGL: boolean; onRetry: () => void }) {
-  if (!webGL) {
+}: LoadState & { missing: Missing; onRetry: () => void }) {
+  if (missing === 'webgl') {
     return (
       <div className="panorama-viewer-message" role="alert">
         <p className="panorama-viewer-title">Your browser can't show 360° photos</p>
         <p>
           The game needs WebGL 2, which is turned off or not supported here. Turn on hardware
           acceleration in your browser's settings, or try another browser.
+        </p>
+      </div>
+    );
+  }
+
+  if (missing === 'storage') {
+    return (
+      <div className="panorama-viewer-message" role="alert">
+        <p className="panorama-viewer-title">The 360° viewer can't start</p>
+        <p>
+          Your browser is blocking this site from storing data, which the viewer needs. Allow
+          cookies and site data for this site, then reload the page.
         </p>
       </div>
     );
