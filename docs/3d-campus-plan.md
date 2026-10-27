@@ -78,7 +78,7 @@ that is recorded in `campus3d/frame.json`.
 
 | Data source          | Arrives in                           | Conversion                   |
 | -------------------- | ------------------------------------ | ---------------------------- |
-| Lidar from USGS      | Web Mercator (EPSG:3857)             | PDAL reprojects it           |
+| Lidar from USGS      | Web Mercator (EPSG:3857)             | Reprojected by the blockout  |
 | Phone GPS and OSM    | WGS84 coordinates                    | Projected to UTM             |
 | Shake Mod            | Source units, 1 unit ≈ 1 inch (z up) | Metres × 39.37               |
 | three.js, in the web | Metres, y up                         | Axes swapped                 |
@@ -94,8 +94,11 @@ that is recorded in `campus3d/frame.json`.
   - `hub/`: scripts for collecting captures in the field and syncing them.
   - `recon/`: the COLMAP and training scripts, and the container image.
 - **Orb's changes** go in `orb/`: the compass heading (T10) and walk mode (T16).
-- **The campus map and its experience file** live in `~/code/shake-mod`, which is Nate's repo and
-  GPL.
+- **The Shake Mod campus map is a generated output,** not committed anywhere. It holds
+  OSM-derived geometry (ODbL), and Shake Mod's guardrails forbid third-party assets in its repo.
+  The blockout writes it, and `SHAKE_KZ_MAPS=... make play` plays it from outside the repo. T20
+  has to find a way for an experience file to reference such a map, since the launcher only
+  finds project maps inside the repo.
 - **Data stays out of git,** like `photos/`. Lidar, captures and splats live on mustang in one
   data folder, which T2 sets up. Where the web build's splat files are hosted is an open
   decision (D6).
