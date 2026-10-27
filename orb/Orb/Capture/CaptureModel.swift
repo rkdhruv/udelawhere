@@ -41,6 +41,7 @@ final class CaptureModel {
     private let camera = CameraController()
     private let motion = MotionTracker()
     private let location = LocationTracker()
+    private let compass = CompassTracker()
     private var lens: Lens = .ultraWide
     private var lockExposure = true
     private var timer: Timer?
@@ -81,6 +82,7 @@ final class CaptureModel {
             targets = ShotPlan(shortFOV: shortFOV, overlap: density.overlap).targets
             camera.start()
             motion.start()
+            compass.start(pairingWith: motion)
             UIApplication.shared.isIdleTimerDisabled = true
             haptics.prepare()
             phase = .aiming
@@ -99,6 +101,7 @@ final class CaptureModel {
         timer?.invalidate()
         timer = nil
         camera.stop()
+        compass.stop()
         motion.stop()
         location.stop()
         UIApplication.shared.isIdleTimerDisabled = false
@@ -110,7 +113,7 @@ final class CaptureModel {
     }
 
     func makeRecord() -> CaptureRecord {
-        CaptureRecord(id: id, date: Date(), location: location.best, lens: lens, longFOV: longFOV,
+        CaptureRecord(id: id, date: Date(), location: location.best, north: compass.reference, lens: lens, longFOV: longFOV,
                       plannedShots: targets.count, shots: shots, panorama: nil, stitchError: nil)
     }
 

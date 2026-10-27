@@ -143,6 +143,7 @@ private struct InfoSheet: View {
                 LabeledContent("Location", value: record.location.map {
                     String(format: "%.5f, %.5f (±%.0f m)", $0.latitude, $0.longitude, $0.accuracy)
                 } ?? "Not recorded")
+                LabeledContent("Heading", value: headingText)
                 if let p = record.panorama {
                     LabeledContent("Panorama", value: "\(p.width) × \(p.height)")
                     LabeledContent("Stitch time", value: String(format: "%.1f s", p.seconds))
@@ -156,5 +157,16 @@ private struct InfoSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.medium])
+    }
+
+    /// The panorama centre's compass bearing, how far the compass wandered against the gyroscope,
+    /// and a warning when it wandered too far to trust, as it does indoors.
+    private var headingText: String {
+        guard let north = record.north else { return "Not recorded" }
+        guard let h = record.panorama?.headingDegrees else { return "After stitching" }
+        let points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+        let degrees = Int(h.rounded()) % 360
+        let text = "\(degrees)° \(points[Int((h / 45).rounded()) % 8]), ±" + String(format: "%.1f°", north.spreadDegrees)
+        return north.isReliable ? text : text + " (compass disturbed)"
     }
 }

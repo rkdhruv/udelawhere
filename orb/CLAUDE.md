@@ -102,6 +102,9 @@ xcrun devicectl device process launch --device <UDID> com.nathanielcblack.orb
   - The `Canvas` closure in `CaptureView` calls the `@MainActor` `CaptureOverlay.draw`.
   - `CAMetalLayer.colorspace` in `PanoViewer`.
   - SF Symbol names: a wrong name doesn't break the build, it just shows a blank icon.
+  - `CompassTracker`, never compiled when written:
+    `CMMotionManager.availableAttitudeReferenceFrames()` and
+    `CMDeviceMotion.magneticField.accuracy`.
 
 ## 7. First run on the phone
 
@@ -122,6 +125,13 @@ Don't drive the phone's UI or send it input. Ask the human to check these and te
   location, whenever it's off). The capture screen shows "GPS ±N m" under the shot counter,
   usually settling to a few metres outdoors. Details shows the final position, or "Not
   recorded" if location was denied or approximate, or there was no fix (common indoors).
+- **Heading.** Details shows the panorama centre's compass bearing, such as "67° E, ±1.2°",
+  where ± is how far the compass wandered against the gyroscope.
+  - Outdoors, start a capture facing along a straight path or building edge whose bearing you
+    know from a map, or match it with the Compass app. The heading should agree within a few
+    degrees.
+  - Indoors it may say "compass disturbed", and then `pano.jpg` carries no heading.
+  - "Not recorded" means no true-north frame (location off, or no compass).
 - **Report back.** Nate wants a raw capture folder for tuning: Files › On My iPhone › Orb ›
   Captures › `<uuid>`, which holds `capture.json`, `shot-NN.heic` and `pano.jpg`.
 
@@ -136,9 +146,11 @@ Don't drive the phone's UI or send it input. Ask the human to check these and te
   - Tests render a procedural sphere through simulated cameras, corrupt the rotations and focal
     length, and check that stitching recovers them.
 - `Orb/Capture/`: `CameraController` (AVFoundation, photo output, exposure lock),
-  `MotionTracker` (Core Motion attitude history), `LocationTracker` (Core Location, an
-  accuracy-weighted average of the best fixes during a capture), `CaptureModel` (target logic and auto-shutter), `CaptureView`
-  (preview, overlay, controls).
+  `MotionTracker` (Core Motion attitude history), `CompassTracker` (a second, 10 Hz Core
+  Motion stream in the true-north frame, paired with MotionTracker's samples to measure the turn
+  from Orb's frame to true north: PanoCore's `NorthReference`), `LocationTracker` (Core
+  Location, an accuracy-weighted average of the best fixes during a capture), `CaptureModel`
+  (target logic and auto-shutter), `CaptureView` (preview, overlay, controls).
 - `Orb/Stitch/`: `StitchService` (a queue, off the main thread), `StitchJob` (decode, stitch,
   write `pano.jpg`, `planet.jpg`, `thumb.jpg`), `ImageCodec` (ImageIO, Display P3, GPano XMP,
   EXIF GPS and capture time).
@@ -199,3 +211,7 @@ Don't drive the phone's UI or send it input. Ask the human to check these and te
 - No HDR brackets.
 - No visionOS viewer.
 - No Street View upload.
+- The heading comes from a second `CMMotionManager`, though Apple suggests one per app. If
+  MotionTracker's samples come slower while capturing, that is the first suspect.
+- Untested on a phone: the heading's sign and frame (PanoCore's tests cover the maths, not
+  Core Motion's frames).

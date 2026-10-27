@@ -61,17 +61,22 @@ final class MotionTracker: @unchecked Sendable {
         return (Mat3.rotation(delta * t) * a.rotation).orthonormalized
     }
 
+    /// Whether a CMQuaternion read as `raw` maps world to device rather than device to world:
+    /// whichever reading reproduces the measured gravity. Nil while the phone is too level to tell.
+    static func isTransposed(_ raw: Mat3, gravity: CMAcceleration) -> Bool? {
+        let g = Vec3(gravity.x, gravity.y, gravity.z)
+        let down = Vec3(0, 0, -1)
+        let errAsIs = (raw.transposed * down - g).length
+        let errTransposed = (raw * down - g).length
+        guard abs(errAsIs - errTransposed) > 0.3 else { return nil }
+        return errTransposed < errAsIs
+    }
+
     private func record(_ m: CMDeviceMotion) {
         let q = m.attitude.quaternion
         let raw = Mat3.fromQuaternion(w: q.w, x: q.x, y: q.y, z: q.z)
         lock.lock(); defer { lock.unlock() }
-        if transposed == nil {
-            let g = Vec3(m.gravity.x, m.gravity.y, m.gravity.z)
-            let down = Vec3(0, 0, -1)
-            let errAsIs = (raw.transposed * down - g).length
-            let errTransposed = (raw * down - g).length
-            if abs(errAsIs - errTransposed) > 0.3 { transposed = errTransposed < errAsIs }
-        }
+        if transposed == nil { transposed = Self.isTransposed(raw, gravity: m.gravity) }
         let r = m.rotationRate
         samples.append(Sample(time: m.timestamp,
                               rotation: transposed == true ? raw.transposed : raw,

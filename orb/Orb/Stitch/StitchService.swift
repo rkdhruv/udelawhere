@@ -126,8 +126,11 @@ enum StitchJob {
 
         progress(0.9, "Saving")
         let panoURL = directory.appending(path: "pano.jpg")
+        let heading = record.north?.bearing(longitude: report.centerLongitude)
+        // A heading from a disturbed compass (indoors, mostly) stays in capture.json, not pano.jpg.
         try ImageCodec.writeJPEG(pano, to: panoURL, quality: 0.92, equirectangular: true,
-                                 location: record.location, date: record.date)
+                                 location: record.location, date: record.date,
+                                 heading: record.north?.isReliable == true ? heading : nil)
         let small = pano.width > 4096 ? pano.resized(width: 4096, height: 2048) : pano
         let planet = PanoRender.littlePlanet(small, size: 2048)
         try ImageCodec.writeJPEG(planet, to: directory.appending(path: "planet.jpg"), quality: 0.9)
@@ -136,7 +139,7 @@ enum StitchJob {
 
         return PanoramaInfo(width: pano.width, height: pano.height, seconds: report.seconds,
                             alignmentDegrees: report.rounds.last?.rmsAfterDegrees,
-                            matches: report.rounds.last?.matches ?? 0, date: Date())
+                            matches: report.rounds.last?.matches ?? 0, date: Date(), headingDegrees: heading)
     }
 }
 

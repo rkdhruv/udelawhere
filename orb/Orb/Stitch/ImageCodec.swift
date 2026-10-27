@@ -60,9 +60,10 @@ enum ImageCodec {
 
     /// Writes a JPEG. With `equirectangular`, adds Google's GPano XMP so Google Photos,
     /// Facebook and other 360° viewers open it as a sphere. `location` and `date` become EXIF
-    /// GPS and capture time, as a camera writes them.
+    /// GPS and capture time, as a camera writes them; `heading`, the compass bearing of the
+    /// panorama's centre, becomes GPano:PoseHeadingDegrees.
     static func writeJPEG(_ image: RGBAImage, to url: URL, quality: Double, equirectangular: Bool = false,
-                          location: CaptureLocation? = nil, date: Date? = nil) throws {
+                          location: CaptureLocation? = nil, date: Date? = nil, heading: Double? = nil) throws {
         guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else {
             throw ImageCodecError.unwritable(url.lastPathComponent)
         }
@@ -71,7 +72,8 @@ enum ImageCodec {
         if let date { props[kCGImagePropertyExifDictionary] = exifDateProperties(date) }
         let cg = cgImage(image)
         if equirectangular {
-            CGImageDestinationAddImageAndMetadata(dest, cg, panoramaMetadata(width: image.width, height: image.height),
+            CGImageDestinationAddImageAndMetadata(dest, cg, panoramaMetadata(width: image.width, height: image.height,
+                                                                             heading: heading),
                                                   props as CFDictionary)
         } else {
             CGImageDestinationAddImage(dest, cg, props as CFDictionary)
@@ -101,11 +103,11 @@ enum ImageCodec {
     }
 
     /// Photo Sphere XMP (https://developers.google.com/streetview/spherical-metadata).
-    static func panoramaMetadata(width: Int, height: Int) -> CGImageMetadata {
+    static func panoramaMetadata(width: Int, height: Int, heading: Double? = nil) -> CGImageMetadata {
         let meta = CGImageMetadataCreateMutable()
         let ns = "http://ns.google.com/photos/1.0/panorama/" as CFString
         CGImageMetadataRegisterNamespaceForPrefix(meta, ns, "GPano" as CFString, nil)
-        let fields: [(String, String)] = [
+        var fields: [(String, String)] = [
             ("ProjectionType", "equirectangular"),
             ("UsePanoramaViewer", "True"),
             ("CaptureSoftware", "Orb"),
@@ -117,6 +119,10 @@ enum ImageCodec {
             ("CroppedAreaLeftPixels", "0"),
             ("CroppedAreaTopPixels", "0"),
         ]
+        if let heading {
+            let tenths = (heading * 10).rounded() / 10  // GPano wants 0 <= heading < 360
+            fields.append(("PoseHeadingDegrees", String(format: "%.1f", tenths >= 360 ? 0 : tenths)))
+        }
         for (key, value) in fields {
             CGImageMetadataSetValueWithPath(meta, nil, "GPano:\(key)" as CFString, value as CFString)
         }
