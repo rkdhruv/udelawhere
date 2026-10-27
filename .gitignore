@@ -34,3 +34,8 @@ photos/*
 __pycache__/
 *.pyc
 .venv/
+.pytest_cache/
+
+# Capture coverage reports (campus3d/hub), written where they're run
+coverage.html
+coverage.json
