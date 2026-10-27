@@ -1,0 +1,16 @@
+{
+  "crs": "EPSG:32618",
+  "origin": {
+    "easting": 435490,
+    "northing": 4392510,
+    "elevation": 36,
+    "note": "The middle of the North Green, at ground level: NAVD88 metres, the lidar's datum."
+  },
+  "areas": {
+    "green": {
+      "min": [-230, -290],
+      "max": [230, 360],
+      "note": "North and South Green, from Morris Library to Old College, Mitchell to Evans Hall"
+    }
+  }
+}
