@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Location } from './locations.ts';
-import { validateLocations, type PhotoFile } from './validate.ts';
+import { validateLocations, validateTiles, type PhotoFile } from './validate.ts';
 
 function location(overrides: Partial<Location> = {}): Location {
   return {
@@ -181,5 +181,63 @@ describe('validateLocations', () => {
       const entry = location({ indoor: true, lat: 39.75 });
       expect(validateLocations([entry], photos()).errors).toHaveLength(1);
     });
+  });
+});
+
+describe('validateTiles', () => {
+  const images = new Map([['gore-hall', 'photos/gore-hall.jpg']]);
+  const levels = [
+    { width: 2048, cols: 4, rows: 2 },
+    { width: 4096, cols: 8, rows: 4 },
+  ];
+  /** Every tile of `levels` for Gore Hall, except those in `skip`. */
+  function tileFiles(skip: string[] = []): Set<string> {
+    const files = new Set<string>();
+    for (const { width, cols, rows } of levels) {
+      for (let row = 0; row < rows; row += 1) {
+        for (let col = 0; col < cols; col += 1) {
+          files.add(`photos/tiles/gore-hall/${width}/${col}_${row}.jpg`);
+        }
+      }
+    }
+    for (const file of skip) files.delete(file);
+    return files;
+  }
+
+  it('accepts tiles that are all there', () => {
+    expect(validateTiles({ 'gore-hall': levels }, images, tileFiles())).toEqual({
+      errors: [],
+      warnings: [],
+    });
+    expect(validateTiles({}, images, new Set())).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('reports missing tiles', () => {
+    const result = validateTiles(
+      { 'gore-hall': levels },
+      images,
+      tileFiles(['photos/tiles/gore-hall/4096/7_3.jpg']),
+    );
+    expect(result.errors).toEqual([
+      'data/tiles.json: "gore-hall": 1 tile(s) missing from public/photos/tiles/gore-hall/; run npm run photos:web',
+    ]);
+  });
+
+  it('reports tiles for an unknown location', () => {
+    const result = validateTiles({ 'old-main': levels }, images, tileFiles());
+    expect(result.errors).toEqual(['data/tiles.json: "old-main": no location has this id']);
+  });
+
+  it('reports levels the viewer cannot show', () => {
+    for (const bad of [
+      [{ width: 3000, cols: 6, rows: 3 }],
+      [{ width: 4096, cols: 8, rows: 8 }],
+      [...levels].reverse(),
+      [],
+    ]) {
+      const result = validateTiles({ 'gore-hall': bad }, images, tileFiles());
+      expect(result.errors).toHaveLength(1);
+      expect(result.errors[0]).toContain('levels are not ones the viewer can show');
+    }
   });
 });

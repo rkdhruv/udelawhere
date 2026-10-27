@@ -60,10 +60,16 @@ npm run dev
    warns about photos without GPS and never overwrites names, notes, or indoor coordinates.
 3. `npm run photos:web` writes a 4096 x 2048 copy of each photo with all metadata (including GPS)
    stripped to `public/photos/`, which the app serves, plus a 1024 x 512 preview (about 80 KB) to
-   `public/photos/preview/` that the game shows while the full photo downloads. Only new or
-   changed photos are rebuilt; add `-- --force` to rebuild everything.
-4. `npm run validate` checks every location's fields, id, photo, and coordinates; CI runs it too.
-5. Commit `data/locations.json` and the new files in `public/photos/` and `public/photos/preview/`.
+   `public/photos/preview/` that the game shows while the full photo downloads. Photos wider than
+   4096, such as Orb's 8K panoramas, are also cut into 512 x 512 tiles at full and half width in
+   `public/photos/tiles/`, listed in `data/tiles.json`. For those, the game shows the preview and
+   then loads only the tiles in view, at the detail the zoom needs, so the full 8K shows without
+   going over the 4096 texture limit of older phones. An 8K photo's tiles take 4-9 MB. Only new
+   or changed photos are rebuilt; add `-- --force` to rebuild everything.
+4. `npm run validate` checks every location's fields, id, photo, and coordinates, and that every
+   tile in `data/tiles.json` is there; CI runs it too.
+5. Commit `data/locations.json`, `data/tiles.json`, and the new files in `public/photos/`,
+   `public/photos/preview/`, and `public/photos/tiles/`.
 
 See [docs/photo-capture.md](docs/photo-capture.md) for taking the photos and handling indoor
 spots.
