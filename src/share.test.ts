@@ -52,8 +52,17 @@ describe('shareText', () => {
     expect(shareText(ROUNDS, URL)).toBe(`UDelaWhere 7,800 / 15,000\n🟩🟨🟥\n${URL}`);
   });
 
-  it('never gives away a location', () => {
-    const text = shareText(ROUNDS, URL);
+  it("names the daily challenge's day", () => {
+    expect(shareText(ROUNDS, URL, '2026-10-27')).toBe(
+      `UDelaWhere Daily, October 27: 7,800 / 15,000\n🟩🟨🟥\n${URL}`,
+    );
+  });
+
+  it.each([
+    ['', undefined],
+    [' from a daily challenge', '2026-10-27'],
+  ])('never gives away a location%s', (_, daily) => {
+    const text = shareText(ROUNDS, URL, daily);
     for (const { locationId, locationName, guess, actual } of ROUNDS) {
       expect(text).not.toContain(locationName);
       expect(text).not.toContain(locationId);

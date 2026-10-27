@@ -46,13 +46,13 @@ const SHARE_STATUS: Record<ShareOutcome, string> = {
 const SHARE_STATUS_MS = 4000;
 
 /** Shares a spoiler-free summary of the game, or copies it where there is no share sheet. */
-function ShareButton({ rounds }: { rounds: readonly RoundRecord[] }) {
+function ShareButton({ rounds, daily }: { rounds: readonly RoundRecord[]; daily?: string }) {
   const [outcome, setOutcome] = useState<ShareOutcome>();
   const clearTimer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(clearTimer.current), []);
 
   const share = async () => {
-    const result = await shareResult(shareText(rounds, siteUrl()));
+    const result = await shareResult(shareText(rounds, siteUrl(), daily));
     window.clearTimeout(clearTimer.current);
     setOutcome(result);
     clearTimer.current = window.setTimeout(() => setOutcome(undefined), SHARE_STATUS_MS);
@@ -194,7 +194,7 @@ function FinalScore({ rounds, daily }: { rounds: readonly RoundRecord[]; daily?:
           <Link to={ROUTES.game} className="summary-button summary-button-primary">
             {daily ? 'Play a regular game' : 'Play again'}
           </Link>
-          <ShareButton rounds={rounds} />
+          <ShareButton rounds={rounds} daily={daily} />
           <Link to={ROUTES.home} className="summary-button">
             Home
           </Link>

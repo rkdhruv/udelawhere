@@ -1,4 +1,4 @@
-import { formatPoints } from './format';
+import { formatDay, formatPoints } from './format';
 import { totalPoints, type RoundRecord } from './game';
 import { MAX_POINTS, scoreForDistance } from './scoring';
 
@@ -18,13 +18,14 @@ export function roundEmoji(points: number): string {
 
 /**
  * The text players share, like Wordle's: the total, one square per round, and a link to play.
- * Never names a location or gives coordinates, so it can't spoil a round for anyone else.
+ * Never names a location or gives coordinates, so it can't spoil a round for anyone else. A daily
+ * challenge (`daily` is its day) says so, so friends know they can play the same one.
  */
-export function shareText(rounds: readonly RoundRecord[], url: string): string {
+export function shareText(rounds: readonly RoundRecord[], url: string, daily?: string): string {
   const total = formatPoints(totalPoints(rounds));
   const possible = formatPoints(rounds.length * MAX_POINTS);
   return [
-    `UDelaWhere ${total} / ${possible}`,
+    `UDelaWhere ${daily ? `Daily, ${formatDay(daily)}: ` : ''}${total} / ${possible}`,
     rounds.map((round) => roundEmoji(round.points)).join(''),
     url,
   ].join('\n');
