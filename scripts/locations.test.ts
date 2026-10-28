@@ -1,9 +1,11 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  IMAGE_PATH,
   exifDateToIso,
   idFromFilename,
   mergeLocations,
+  newImagePath,
   readPhotoMetadata,
   type Location,
   type ScannedPhoto,
@@ -19,7 +21,7 @@ function location(overrides: Partial<Location> = {}): Location {
     name: 'North Green, middle',
     lat: 39.68,
     lng: -75.752,
-    image: 'photos/north-green-mid.jpg',
+    image: 'photos/0123456789abcdef.jpg',
     capturedAt: null,
     capturedBy: 'nathancblack',
     indoor: false,
@@ -81,6 +83,14 @@ describe('readPhotoMetadata', () => {
   });
 });
 
+describe('newImagePath', () => {
+  it('makes random names that say nothing about the spot', () => {
+    const paths = Array.from({ length: 50 }, newImagePath);
+    for (const image of paths) expect(image).toMatch(IMAGE_PATH);
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+});
+
 describe('mergeLocations', () => {
   it('updates coordinates and capture time from GPS but keeps hand-entered fields', () => {
     const { locations, warnings } = mergeLocations([location()], [photo()]);
@@ -117,18 +127,25 @@ describe('mergeLocations', () => {
     const { locations, added } = mergeLocations(
       [location()],
       [photo(), photo({ id: 'evans-hall-front', file: 'evans-hall-front.jpg', capturedAt: null })],
+      () => 'photos/fedcba9876543210.jpg',
     );
     expect(added).toEqual(['evans-hall-front']);
     expect(locations[1]).toEqual({
       id: 'evans-hall-front',
       name: 'Evans hall front',
       ...greenGps,
-      image: 'photos/evans-hall-front.jpg',
+      image: 'photos/fedcba9876543210.jpg',
       capturedAt: null,
       capturedBy: null,
       indoor: false,
       notes: '',
     });
+  });
+
+  it('gives a location whose image names the spot a random one', () => {
+    const named = location({ image: 'photos/north-green-mid.jpg' });
+    const { locations } = mergeLocations([named], [photo()], () => 'photos/fedcba9876543210.jpg');
+    expect(locations[0].image).toBe('photos/fedcba9876543210.jpg');
   });
 
   it('warns about and skips new photos without GPS', () => {

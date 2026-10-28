@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import exifr from 'exifr';
 
 /** One entry in data/locations.json (see data/locations.example.json). */
@@ -48,9 +49,15 @@ export function idFromFilename(file: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/** Where the web-sized copy of a location's photo is served from. */
-export function imagePath(id: string): string {
-  return `photos/${id}.jpg`;
+/**
+ * Served photos get random names, so a player can't tell the spot from the file their browser
+ * downloads (#30). A location keeps its name once given one.
+ */
+export const IMAGE_PATH = /^photos\/[0-9a-f]{16}\.jpg$/;
+
+/** A new random path for a location's web-sized photo, such as `photos/3f9c0a1b2d4e5f60.jpg`. */
+export function newImagePath(): string {
+  return `photos/${randomBytes(8).toString('hex')}.jpg`;
 }
 
 /** `north-green-mid` -> `North green mid`, a starting point until someone names it by hand. */
@@ -101,9 +108,14 @@ export function isOnCampus({ lat, lng }: { lat: number; lng: number }): boolean 
 /**
  * Updates the existing locations with what the photos say. GPS wins for outdoor photos; names,
  * notes, capturedBy, the indoor flag, and indoor coordinates are hand-entered and never touched.
- * Entries whose photo isn't present are kept, since not everyone has every photo locally.
+ * Entries whose photo isn't present are kept, since not everyone has every photo locally. New
+ * locations, and any whose image doesn't have a random name yet, get one from `newImage`.
  */
-export function mergeLocations(existing: Location[], photos: ScannedPhoto[]): MergeResult {
+export function mergeLocations(
+  existing: Location[],
+  photos: ScannedPhoto[],
+  newImage = newImagePath,
+): MergeResult {
   const warnings: string[] = [];
   const added: string[] = [];
   const photosById = new Map<string, ScannedPhoto>();
@@ -126,7 +138,8 @@ export function mergeLocations(existing: Location[], photos: ScannedPhoto[]): Me
     const photo = photosById.get(location.id);
     if (!photo) return location;
 
-    const updated = { ...location, image: imagePath(location.id) };
+    const image = IMAGE_PATH.test(location.image) ? location.image : newImage();
+    const updated = { ...location, image };
     if (photo.capturedAt) updated.capturedAt = photo.capturedAt;
     if (!photo.gps) {
       warnings.push(`${photo.file}: no GPS data; keeping the hand-entered coordinates`);
@@ -154,7 +167,7 @@ export function mergeLocations(existing: Location[], photos: ScannedPhoto[]): Me
       name: nameFromId(photo.id),
       lat: photo.gps.lat,
       lng: photo.gps.lng,
-      image: imagePath(photo.id),
+      image: newImage(),
       capturedAt: photo.capturedAt,
       capturedBy: null,
       indoor: false,

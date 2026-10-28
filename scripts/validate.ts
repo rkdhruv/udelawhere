@@ -1,5 +1,5 @@
 import { previewPath, tileFolder, tilePath } from '../src/photoPaths.ts';
-import { CAMPUS_BOUNDS, imagePath, isOnCampus, type Location } from './locations.ts';
+import { CAMPUS_BOUNDS, IMAGE_PATH, isOnCampus, type Location } from './locations.ts';
 
 /** A photo found in public/, by its path relative to public/ (the same form as `image`). */
 export interface PhotoFile {
@@ -73,12 +73,16 @@ export function validateLocations(data: unknown, photos: PhotoFile[]): Validatio
       if (!KEBAB_CASE.test(id)) error('id should be kebab-case, like "memorial-hall-steps"');
       if (seenIds.has(id)) error('id is used by more than one location');
       seenIds.add(id);
-      if (isString(image) && image !== imagePath(id)) {
-        error(`image should be "${imagePath(id)}" to match the id`);
-      }
     }
 
     if (isString(image)) {
+      if (!IMAGE_PATH.test(image)) {
+        error(
+          'image should have a random name, like "photos/3f9c0a1b2d4e5f60.jpg", so it ' +
+            "doesn't give the spot away; run npm run photos:locations",
+        );
+      }
+      if (usedImages.has(image)) error('image is used by more than one location');
       for (const file of [image, previewPath(image)]) {
         usedImages.add(file);
         const photo = photosByPath.get(file);
