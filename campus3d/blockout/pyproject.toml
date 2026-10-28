@@ -1,0 +1,27 @@
+[project]
+name = "campus3d-blockout"
+version = "0.1.0"
+description = "Turns USGS lidar and OpenStreetMap into blockout geometry of UD's campus"
+# Pinned here, not in a .python-version file
+requires-python = ">=3.12,<3.15"
+dependencies = [
+  "laspy[lazrs]>=2.5",
+  "numpy>=2.1",
+  "pyproj>=3.7",
+  "scipy>=1.14",
+  "shapely>=2.1",
+  "trimesh>=4.5",
+]
+
+[project.scripts]
+blockout = "blockout.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.3"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["blockout"]
