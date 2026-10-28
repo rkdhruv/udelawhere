@@ -1,4 +1,4 @@
-import { previewPath } from '../src/photoPaths.ts';
+import { previewPath, tileFolder, tilePath } from '../src/photoPaths.ts';
 import { CAMPUS_BOUNDS, imagePath, isOnCampus, type Location } from './locations.ts';
 
 /** A photo found in public/, by its path relative to public/ (the same form as `image`). */
@@ -106,4 +106,64 @@ export function validateLocations(data: unknown, photos: PhotoFile[]): Validatio
   }
 
   return { errors, warnings };
+}
+
+const isPowerOfTwo = (value: unknown) =>
+  isNumber(value) && value >= 1 && (value & (value - 1)) === 0;
+
+/**
+ * Checks data/tiles.json against the locations' photos (`images`, by id) and the tile files in
+ * public/: each entry belongs to a location, its levels are ones the viewer can show, and none of
+ * its tiles are missing.
+ */
+export function validateTiles(
+  data: unknown,
+  images: Map<string, string>,
+  tileFiles: Set<string>,
+): ValidationResult {
+  const errors: string[] = [];
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    return {
+      errors: ['data/tiles.json: expected an object of tile levels by location id'],
+      warnings: [],
+    };
+  }
+
+  for (const [id, levels] of Object.entries(data)) {
+    const error = (message: string) => errors.push(`data/tiles.json: "${id}": ${message}`);
+    const image = images.get(id);
+    if (!image) {
+      error('no location has this id');
+      continue;
+    }
+    // Square tiles in power-of-2 columns and rows, smallest level first.
+    const valid =
+      Array.isArray(levels) &&
+      levels.length > 0 &&
+      levels.every(
+        (level, i) =>
+          isPowerOfTwo(level?.cols) &&
+          level.rows * 2 === level.cols &&
+          isNumber(level.width) &&
+          level.width > 0 &&
+          level.width % level.cols === 0 &&
+          (i === 0 || level.width > levels[i - 1].width),
+      );
+    if (!valid) {
+      error('levels are not ones the viewer can show; run npm run photos:web -- --force');
+      continue;
+    }
+    let missing = 0;
+    for (const { width, cols, rows } of levels) {
+      for (let row = 0; row < rows; row += 1) {
+        for (let col = 0; col < cols; col += 1) {
+          if (!tileFiles.has(tilePath(image, width, col, row))) missing += 1;
+        }
+      }
+    }
+    if (missing > 0) {
+      error(`${missing} tile(s) missing from public/${tileFolder(image)}/; run npm run photos:web`);
+    }
+  }
+  return { errors, warnings: [] };
 }

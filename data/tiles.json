@@ -1,0 +1,122 @@
+{
+  "behind-smyth": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "gilbert-and-redding": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "harrington-pond": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "harrington-turf": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "in-front-of-memorial": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "laurel-hall": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "niche-south-academy": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "perkins-lounge": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "top-of-perkins-garage": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "ud-fountain": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ]
+}

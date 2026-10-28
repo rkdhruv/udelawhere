@@ -1,35 +1,112 @@
 [
   {
-    "id": "gore-hall-crosswalk",
-    "name": "Gore Hall crosswalk",
-    "lat": 39.6801,
-    "lng": -75.75369,
-    "image": "photos/gore-hall-crosswalk.jpg",
-    "capturedAt": null,
-    "capturedBy": "nathancblack",
+    "id": "behind-smyth",
+    "name": "Behind Smyth",
+    "lat": 39.676511,
+    "lng": -75.751233,
+    "image": "photos/behind-smyth.jpg",
+    "capturedAt": "2026-10-27T10:11:10-04:00",
+    "capturedBy": null,
     "indoor": false,
-    "notes": "Coordinates entered by hand; photo metadata was stripped on upload."
+    "notes": ""
   },
   {
-    "id": "north-green-mid",
-    "name": "North Green, middle",
-    "lat": 39.68029,
-    "lng": -75.75237,
-    "image": "photos/north-green-mid.jpg",
-    "capturedAt": null,
-    "capturedBy": "nathancblack",
+    "id": "gilbert-and-redding",
+    "name": "Gilbert and Redding",
+    "lat": 39.676419,
+    "lng": -75.746464,
+    "image": "photos/gilbert-and-redding.jpg",
+    "capturedAt": "2026-10-27T10:37:37-04:00",
+    "capturedBy": null,
     "indoor": false,
-    "notes": "Coordinates entered by hand; photo metadata was stripped on upload."
+    "notes": ""
   },
   {
-    "id": "evans-hall-front",
-    "name": "In front of Evans Hall",
-    "lat": 39.68014,
-    "lng": -75.7518,
-    "image": "photos/evans-hall-front.jpg",
-    "capturedAt": null,
-    "capturedBy": "nathancblack",
+    "id": "harrington-pond",
+    "name": "Harrington Pond",
+    "lat": 39.675389,
+    "lng": -75.746503,
+    "image": "photos/harrington-pond.jpg",
+    "capturedAt": "2026-10-27T10:44:58-04:00",
+    "capturedBy": null,
     "indoor": false,
-    "notes": "Coordinates entered by hand; photo metadata was stripped on upload."
+    "notes": ""
+  },
+  {
+    "id": "harrington-turf",
+    "name": "Harrington Turf",
+    "lat": 39.676728,
+    "lng": -75.748064,
+    "image": "photos/harrington-turf.jpg",
+    "capturedAt": "2026-10-27T10:30:56-04:00",
+    "capturedBy": null,
+    "indoor": false,
+    "notes": ""
+  },
+  {
+    "id": "in-front-of-memorial",
+    "name": "In Front of Memorial",
+    "lat": 39.678756,
+    "lng": -75.752069,
+    "image": "photos/in-front-of-memorial.jpg",
+    "capturedAt": "2026-10-27T09:52:28-04:00",
+    "capturedBy": null,
+    "indoor": false,
+    "notes": ""
+  },
+  {
+    "id": "laurel-hall",
+    "name": "Laurel Hall",
+    "lat": 39.675517,
+    "lng": -75.751961,
+    "image": "photos/laurel-hall.jpg",
+    "capturedAt": "2026-10-27T10:05:47-04:00",
+    "capturedBy": null,
+    "indoor": false,
+    "notes": ""
+  },
+  {
+    "id": "niche-south-academy",
+    "name": "Niche South Academy",
+    "lat": 39.675397,
+    "lng": -75.7509,
+    "image": "photos/niche-south-academy.jpg",
+    "capturedAt": "2026-10-27T10:16:09-04:00",
+    "capturedBy": null,
+    "indoor": false,
+    "notes": ""
+  },
+  {
+    "id": "perkins-lounge",
+    "name": "Perkins Lounge",
+    "lat": 39.677339,
+    "lng": -75.749494,
+    "image": "photos/perkins-lounge.jpg",
+    "capturedAt": "2026-10-27T10:55:16-04:00",
+    "capturedBy": null,
+    "indoor": true,
+    "notes": ""
+  },
+  {
+    "id": "top-of-perkins-garage",
+    "name": "Top of Perkins Garage",
+    "lat": 39.676336,
+    "lng": -75.749342,
+    "image": "photos/top-of-perkins-garage.jpg",
+    "capturedAt": "2026-10-27T10:24:29-04:00",
+    "capturedBy": null,
+    "indoor": false,
+    "notes": ""
+  },
+  {
+    "id": "ud-fountain",
+    "name": "UD Fountain",
+    "lat": 39.677589,
+    "lng": -75.752014,
+    "image": "photos/ud-fountain.jpg",
+    "capturedAt": "2026-10-27T09:58:59-04:00",
+    "capturedBy": null,
+    "indoor": false,
+    "notes": ""
   }
 ]

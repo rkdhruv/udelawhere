@@ -1,17 +1,22 @@
 // Writes a web-sized, metadata-free copy and a small preview of each location's photo to public/,
-// where the app serves them from. Skips files that are already up to date unless run with --force.
+// where the app serves them from. Photos wider than the web copy are also cut into tiles at their
+// full resolution, listed in data/tiles.json, so the viewer can show every pixel. Skips files that
+// are already up to date unless run with --force.
 // Usage: npm run photos:web [-- --force]
 
-import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { previewPath } from '../src/photoPaths.ts';
+import sharp from 'sharp';
+import { previewPath, tileFolder, tilePath, type TileLevel } from '../src/photoPaths.ts';
 import { PHOTO_EXTENSIONS, idFromFilename, type Location } from './locations.ts';
 import {
   PREVIEW_QUALITY,
   PREVIEW_WIDTH,
   WEB_QUALITY,
   WEB_WIDTH,
+  makeTiles,
   makeWebPhoto,
+  tileLevels,
 } from './web-photo.ts';
 
 const root = path.join(import.meta.dirname, '..');
@@ -26,6 +31,12 @@ const locations = JSON.parse(
   await readFile(path.join(root, 'data', 'locations.json'), 'utf8'),
 ) as Location[];
 
+const tilesFile = path.join(root, 'data', 'tiles.json');
+const previousTiles = JSON.parse(await readFile(tilesFile, 'utf8').catch(() => '{}')) as Record<
+  string,
+  TileLevel[]
+>;
+
 const originals = new Map<string, string>();
 for (const file of await readdir(photosDir)) {
   if (PHOTO_EXTENSIONS.test(file)) originals.set(idFromFilename(file), path.join(photosDir, file));
@@ -39,6 +50,7 @@ const modifiedAt = (file: string) =>
 
 let built = 0;
 let upToDate = 0;
+let tileSets = 0;
 
 /** Writes `destination` from `source` unless it is newer than the source already. */
 async function build(
@@ -80,6 +92,47 @@ async function build(
   built += 1;
 }
 
+/**
+ * Cuts the original into tiles at its full resolution unless they're newer than it already, and
+ * returns their levels. Without the original, keeps tiles built earlier; with an original no
+ * wider than the web copy, there are none.
+ */
+async function buildTiles(
+  { id, image }: Location,
+  source: string | undefined,
+): Promise<TileLevel[] | undefined> {
+  const lastTile = (levels: TileLevel[]) => {
+    const top = levels[levels.length - 1];
+    return path.join(publicDir, tilePath(image, top.width, top.cols - 1, top.rows - 1));
+  };
+  const previous = previousTiles[id];
+  if (!source) {
+    return previous && (await modifiedAt(lastTile(previous))) !== null ? previous : undefined;
+  }
+
+  const levels = tileLevels((await sharp(source).metadata()).width);
+  const folder = path.join(publicDir, tileFolder(image));
+  if (levels.length === 0) {
+    await rm(folder, { recursive: true, force: true });
+    return undefined;
+  }
+  const lastTileTime = await modifiedAt(lastTile(levels));
+  const unchanged = JSON.stringify(previous) === JSON.stringify(levels);
+  if (!force && unchanged && lastTileTime !== null && lastTileTime >= (await modifiedAt(source))!) {
+    return levels;
+  }
+
+  await rm(folder, { recursive: true, force: true });
+  const bytes = await makeTiles(source, levels, (width, col, row) =>
+    path.join(publicDir, tilePath(image, width, col, row)),
+  );
+  const sizes = levels.map((level) => `${level.width}x${level.width / 2}`).join(', ');
+  console.log(`${tileFolder(image)}/: ${sizes} tiles, ${(bytes / 1e6).toFixed(1)} MB`);
+  tileSets += 1;
+  return levels;
+}
+
+const tiles: Record<string, TileLevel[]> = {};
 for (const location of locations) {
   const original = originals.get(location.id);
   await build(location.id, original, location.image, WEB_WIDTH, WEB_QUALITY);
@@ -90,6 +143,13 @@ for (const location of locations) {
   await build(location.id, original ?? fullCopy, preview, PREVIEW_WIDTH, PREVIEW_QUALITY, {
     maxBytes: PREVIEW_MAX_BYTES,
   });
+
+  const levels = await buildTiles(location, original);
+  if (levels) tiles[location.id] = levels;
 }
 
-console.log(`Built ${built} photo(s); ${upToDate} already up to date`);
+await writeFile(tilesFile, `${JSON.stringify(tiles, null, 2)}\n`);
+
+console.log(
+  `Built ${built} photo(s) and ${tileSets} tile set(s); ${upToDate} photo(s) already up to date`,
+);
