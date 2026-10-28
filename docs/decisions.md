@@ -27,3 +27,5 @@ dig through chat history later.
   rebuild the web photos.
 - **Sign-in method**: UD email only, Google, or email magic links (see `docs/backend.md`).
 - **Game modes**: time limits (#24), playing by campus area (#22), movement between linked panoramas.
+- **3D campus**: whether it's part of the project, GPL code, hero areas, scale, purchases and
+  hosting (D1–D6 in [3d-campus-plan.md](3d-campus-plan.md)).
