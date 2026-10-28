@@ -9,6 +9,8 @@ struct PanoDetailView: View {
     @AppStorage(SettingsKey.output) private var output: OutputQuality = .high
     @State private var mode: PanoViewMode = .look
     @State private var gyro = false
+    /// Compass bearing the view faces, if the panorama has a heading.
+    @State private var bearing: Double?
     @State private var showInfo = false
     @State private var confirmDelete = false
     @State private var alert: String?
@@ -20,7 +22,8 @@ struct PanoDetailView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             if let record, let pano = record.panorama {
-                PanoViewer(url: store.panoramaURL(id), version: pano.date, mode: $mode, gyro: gyro)
+                PanoViewer(url: store.panoramaURL(id), version: pano.date, mode: $mode, gyro: gyro,
+                           heading: pano.heading, onBearing: { bearing = $0 })
                     .ignoresSafeArea()
             }
             if let job = stitcher.jobs[id] {
@@ -44,6 +47,11 @@ struct PanoDetailView: View {
                 .padding(24)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
                 .padding(24)
+            }
+        }
+        .overlay(alignment: .top) {
+            if mode == .look, record?.panorama?.heading != nil, let bearing {
+                BearingLabel(degrees: bearing).padding(.top, 8)
             }
         }
         .navigationTitle(record.map { $0.name ?? $0.date.formatted(date: .abbreviated, time: .shortened) } ?? "")
@@ -143,7 +151,11 @@ private struct InfoSheet: View {
                 LabeledContent("Location", value: record.location.map {
                     String(format: "%.5f, %.5f (±%.0f m)", $0.latitude, $0.longitude, $0.accuracy)
                 } ?? "Not recorded")
-                LabeledContent("Heading", value: headingText)
+                LabeledContent("Heading", value: record.heading.map { h in
+                    let centre = record.panorama?.heading.map { "Centre \(Bearing.label($0)), " } ?? ""
+                    return centre + String(format: "±%.0f°", h.spread) + (h.trueNorth ? "" : " (magnetic)")
+                        + (h.isReliable ? "" : " (compass disturbed)")
+                } ?? "Not recorded")
                 if let p = record.panorama {
                     LabeledContent("Panorama", value: "\(p.width) × \(p.height)")
                     LabeledContent("Stitch time", value: String(format: "%.1f s", p.seconds))
@@ -157,16 +169,5 @@ private struct InfoSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.medium])
-    }
-
-    /// The panorama centre's compass bearing, how far the compass wandered against the gyroscope,
-    /// and a warning when it wandered too far to trust, as it does indoors.
-    private var headingText: String {
-        guard let north = record.north else { return "Not recorded" }
-        guard let h = record.panorama?.headingDegrees else { return "After stitching" }
-        let points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-        let degrees = Int(h.rounded()) % 360
-        let text = "\(degrees)° \(points[Int((h / 45).rounded()) % 8]), ±" + String(format: "%.1f°", north.spreadDegrees)
-        return north.isReliable ? text : text + " (compass disturbed)"
     }
 }

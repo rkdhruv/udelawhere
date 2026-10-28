@@ -18,9 +18,9 @@ struct PanoramaInfo: Codable, Hashable {
     var alignmentDegrees: Double?
     var matches: Int
     var date: Date
-    /// Compass bearing of the panorama's centre, degrees clockwise from true north, if the
-    /// capture has a north reference. Also in `pano.jpg` as GPano:PoseHeadingDegrees.
-    var headingDegrees: Double?
+    /// Compass bearing of the panorama's centre, degrees clockwise from north. A column's
+    /// bearing is this plus its longitude, which grows to the right.
+    var heading: Double?
 }
 
 /// Where a capture was taken: the accuracy-weighted average of its best GPS fixes.
@@ -42,8 +42,8 @@ struct CaptureRecord: Codable, Hashable, Identifiable {
     var folder: String?
     /// Where it was taken, if the phone had a precise fix.
     var location: CaptureLocation?
-    /// How Orb's world frame sits against true north, from the compass during the capture.
-    var north: NorthReference?
+    /// Which way north is, if the compass had enough readings.
+    var heading: CaptureHeading?
     var lens: Lens
     /// Field of view across the photos' long side, radians.
     var longFOV: Double

@@ -1,77 +1,82 @@
 import Foundation
 
-/// Ties Orb's world frame to true north, so a panorama can carry a compass heading.
-///
-/// Orb tracks attitude with the gyroscope alone (`MotionTracker` in the app), so its world X axis
-/// is wherever the phone pointed when tracking began. Core Motion's true-north frame has X north,
-/// Y west and Z up, but it leans on the compass, which steel and wiring swing indoors. Both frames
-/// have Z up, so they differ by one turn about Z, and each pair of attitudes taken at the same
-/// instant measures it.
-///
-/// In the true-north frame, the longitude Orb uses, atan2(-y, x), is the compass bearing:
-/// clockwise from north, east at 90°.
-public struct NorthReference: Codable, Hashable, Sendable {
-    /// The turn about Z, counterclockwise seen from above, that takes Orb's world frame to the
-    /// true-north frame, in degrees, (-180, 180].
-    public var turnDegrees: Double
-    /// Circular standard deviation of the turns measured, in degrees: how far the compass wandered
-    /// against the gyroscope while capturing. Several degrees means a disturbed compass.
-    public var spreadDegrees: Double
-    public var samples: Int
-    /// The magnetometer's worst calibration while capturing, as Core Motion reports it:
-    /// "uncalibrated", "low", "medium" or "high".
-    public var calibration: String?
-
-    public init(turnDegrees: Double, spreadDegrees: Double, samples: Int, calibration: String? = nil) {
-        self.turnDegrees = turnDegrees
-        self.spreadDegrees = spreadDegrees
-        self.samples = samples
-        self.calibration = calibration
+/// Compass bearings, in degrees clockwise from north. Core Motion's north frames are X north,
+/// Y west, Z up, so a direction's longitude there, atan2(-y, x), is its bearing.
+public enum Bearing {
+    /// In 0..<360 degrees.
+    public static func normalized(_ degrees: Double) -> Double {
+        // Twice, since adding 360 to a tiny negative remainder rounds to 360.
+        (degrees.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
     }
 
-    /// Whether to trust the heading: the compass held steady against the gyroscope and was
-    /// calibrated.
-    public var isReliable: Bool {
-        spreadDegrees <= Self.reliableSpreadDegrees && calibration != "uncalibrated"
+    /// "47° NE": whole degrees from north, and the nearest of the eight compass points.
+    public static func label(_ degrees: Double) -> String {
+        let d = normalized(degrees.rounded())
+        let points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+        return "\(Int(d))° \(points[Int((d / 45).rounded()) % 8])"
     }
 
-    public static let reliableSpreadDegrees = 5.0
+    /// Bearing, in radians, of the gyroscope-only frame's X axis, from one attitude of the device
+    /// read in both frames at the same instant (device-to-world rotations).
+    public static func worldX(north: Mat3, gyro: Mat3) -> Double {
+        let x = (north * gyro.transposed).column(0)
+        return atan2(-x.y, x.x)
+    }
+}
 
-    /// The compass bearing, in degrees in [0, 360), of the direction at `longitude` (radians) in
-    /// Orb's world frame. The stitcher centres a panorama on shot 0's longitude
-    /// (`StitchReport.centerLongitude`), so that gives the bearing of the panorama's centre.
+/// Running circular mean of angles, in radians.
+public struct BearingMean: Sendable {
+    private var x = 0.0, y = 0.0
+    public private(set) var count = 0
+
+    public init() {}
+
+    public mutating func add(_ angle: Double) {
+        x += cos(angle)
+        y += sin(angle)
+        count += 1
+    }
+
+    /// Length of the mean of the angles' unit vectors: 1 when they all agree.
+    private var resultant: Double { count > 0 ? hypot(x, y) / Double(count) : 0 }
+    public var mean: Double? { resultant > 1e-6 ? atan2(y, x) : nil }
+    /// Circular standard deviation.
+    public var spread: Double { sqrt(-2 * log(max(1e-12, resultant))) }
+}
+
+/// Which way north is, so every direction in the capture has a compass bearing.
+public struct CaptureHeading: Codable, Hashable, Sendable {
+    /// Bearing of the shot rotations' world X axis, degrees clockwise from north. Those rotations
+    /// come from the gyroscope alone, so X is wherever the phone pointed when tracking began.
+    public var worldX: Double
+    /// Spread (circular standard deviation) of the compass readings averaged, degrees. A magnetic
+    /// disturbance that is the same in every direction biases them without widening it.
+    public var spread: Double
+    /// From true north, or magnetic north when location was off.
+    public var trueNorth: Bool
+    /// Whether the readings are from while Core Motion counted the compass as calibrated. Nil in
+    /// captures from before it was recorded.
+    public var calibrated: Bool?
+
+    public init(worldX: Double, spread: Double, trueNorth: Bool, calibrated: Bool? = nil) {
+        self.worldX = worldX
+        self.spread = spread
+        self.trueNorth = trueNorth
+        self.calibrated = calibrated
+    }
+
+    /// Compass bearing, in 0..<360 degrees, of the direction at `longitude` (radians) in the shot
+    /// rotations' world frame.
     public func bearing(longitude: Double) -> Double {
-        let b = (degrees(longitude) - turnDegrees).truncatingRemainder(dividingBy: 360)
-        return b < 0 ? b + 360 : b
+        Bearing.normalized(worldX + degrees(longitude))
     }
 
-    /// The turn, in radians, that takes Orb's world frame to the true-north frame, from one
-    /// attitude of the device measured in both, as device-to-world rotations.
-    public static func turn(trueNorth: Mat3, orb: Mat3) -> Double {
-        let w = trueNorth * orb.transposed
-        return atan2(w.r1.x, w.r0.x)
+    /// Whether the compass held steady and was calibrated, so the heading is worth writing into
+    /// the panorama. Indoors, steel and wiring usually swing it too far.
+    public var isReliable: Bool {
+        spread <= Self.reliableSpread && calibrated != false
     }
 
-    /// The reference from the turns (radians) measured through a capture: their circular mean,
-    /// after dropping those more than 20° from it, which a fast turn mistimed. Nil with fewer than
-    /// `minimum` left.
-    public static func estimate(turns: [Double], minimum: Int = 10, calibration: String? = nil) -> NorthReference? {
-        guard let first = circularMean(turns) else { return nil }
-        let kept = turns.filter { abs(wrapped($0 - first)) <= radians(20) }
-        guard kept.count >= minimum, let mean = circularMean(kept) else { return nil }
-        // Circular standard deviation, sqrt(-2 ln R), from the mean resultant length R
-        let r = hypot(kept.map(sin).reduce(0, +), kept.map(cos).reduce(0, +)) / Double(kept.count)
-        let spread = sqrt(max(0, -2 * log(min(1, r))))
-        var turn = degrees(mean)
-        if turn <= -180 { turn += 360 }
-        return NorthReference(turnDegrees: turn, spreadDegrees: degrees(spread), samples: kept.count,
-                              calibration: calibration)
-    }
-
-    static func circularMean(_ angles: [Double]) -> Double? {
-        guard !angles.isEmpty else { return nil }
-        return atan2(angles.map(sin).reduce(0, +), angles.map(cos).reduce(0, +))
-    }
-
-    static func wrapped(_ a: Double) -> Double { atan2(sin(a), cos(a)) }
+    /// Widest spread of compass readings, in degrees, still trusted.
+    public static let reliableSpread = 5.0
 }

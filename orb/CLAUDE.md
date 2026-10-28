@@ -102,9 +102,6 @@ xcrun devicectl device process launch --device <UDID> com.nathanielcblack.orb
   - The `Canvas` closure in `CaptureView` calls the `@MainActor` `CaptureOverlay.draw`.
   - `CAMetalLayer.colorspace` in `PanoViewer`.
   - SF Symbol names: a wrong name doesn't break the build, it just shows a blank icon.
-  - `CompassTracker`, never compiled when written:
-    `CMMotionManager.availableAttitudeReferenceFrames()` and
-    `CMDeviceMotion.magneticField.accuracy`.
 
 ## 7. First run on the phone
 
@@ -125,13 +122,11 @@ Don't drive the phone's UI or send it input. Ask the human to check these and te
   location, whenever it's off). The capture screen shows "GPS ±N m" under the shot counter,
   usually settling to a few metres outdoors. Details shows the final position, or "Not
   recorded" if location was denied or approximate, or there was no fix (common indoors).
-- **Heading.** Details shows the panorama centre's compass bearing, such as "67° E, ±1.2°",
-  where ± is how far the compass wandered against the gyroscope.
-  - Outdoors, start a capture facing along a straight path or building edge whose bearing you
-    know from a map, or match it with the Compass app. The heading should agree within a few
-    degrees.
-  - Indoors it may say "compass disturbed", and then `pano.jpg` carries no heading.
-  - "Not recorded" means no true-north frame (location off, or no compass).
+- **Compass.** About two seconds into a capture, a bearing label ("47° NE") joins the GPS label.
+  It should match the Compass app when the back camera faces the same way. In the viewer, the
+  label at the top should read the real bearing of what's in the middle of the screen (check it
+  against a street on a map). Details shows the centre's bearing and the compass spread, and
+  "compass disturbed" when the heading was kept out of `pano.jpg` (likely indoors).
 - **Report back.** Nate wants a raw capture folder for tuning: Files › On My iPhone › Orb ›
   Captures › `<uuid>`, which holds `capture.json`, `shot-NN.heic` and `pano.jpg`.
 
@@ -143,17 +138,18 @@ Don't drive the phone's UI or send it input. Ask the human to check these and te
   - `ShotPlan` decides where to point the camera.
   - `Matcher`, `BundleAdjuster`, `Blender` and `Stitcher` do the stitching.
   - `PanoRender.littlePlanet` draws the little-planet image.
+  - `North.swift`: compass bearings, their circular mean, and `CaptureHeading`, including
+    whether the heading is reliable enough to write into the JPEG.
   - Tests render a procedural sphere through simulated cameras, corrupt the rotations and focal
     length, and check that stitching recovers them.
 - `Orb/Capture/`: `CameraController` (AVFoundation, photo output, exposure lock),
-  `MotionTracker` (Core Motion attitude history), `CompassTracker` (a second, 10 Hz Core
-  Motion stream in the true-north frame, paired with MotionTracker's samples to measure the turn
-  from Orb's frame to true north: PanoCore's `NorthReference`), `LocationTracker` (Core
-  Location, an accuracy-weighted average of the best fixes during a capture), `CaptureModel`
-  (target logic and auto-shutter), `CaptureView` (preview, overlay, controls).
+  `MotionTracker` (Core Motion attitude history), `LocationTracker` (Core Location, an
+  accuracy-weighted average of the best fixes during a capture), `Compass` (where north is in
+  the gyroscope frame, from a second, compass-steered Core Motion feed), `CaptureModel` (target
+  logic and auto-shutter), `CaptureView` (preview, overlay, controls).
 - `Orb/Stitch/`: `StitchService` (a queue, off the main thread), `StitchJob` (decode, stitch,
   write `pano.jpg`, `planet.jpg`, `thumb.jpg`), `ImageCodec` (ImageIO, Display P3, GPano XMP,
-  EXIF GPS and capture time).
+  EXIF GPS, compass heading and capture time).
 - `Orb/Viewer/`: `PanoViewer` (MTKView, gestures, gyro) and `Pano.metal` (each pixel becomes a
   ray, then an equirectangular texture lookup; rectilinear ↔ stereographic morph).
 - `Orb/Library/`: `CaptureStore` (`Documents/Captures/<uuid>/capture.json`, names and folders),
@@ -178,6 +174,11 @@ Don't drive the phone's UI or send it input. Ask the human to check these and te
   - The viewer alone turns to landscape (`OrientationLock`); capture stays portrait. There the
     view frame is the device frame turned a quarter about z (`gyroViewToWorld`), and the zoom
     extent spans the longer side, so turning the phone keeps the scale.
+- **Compass heading.** `CaptureHeading.worldX` is the bearing of the shot rotations' world X.
+  The panorama's centre is at `worldX` plus `StitchReport.centerLongitude`
+  (`PanoramaInfo.heading`, also written to the JPEG if `CaptureHeading.isReliable`: spread
+  of 5° or less, from calibrated readings). A direction's bearing is that plus its
+  longitude. Core Motion's north frames are X north, Y west, Z up, so longitude there is bearing.
 - **Uniforms.** `PanoRenderer.Uniforms` and the `Uniforms` struct in `Pano.metal` are both
   64 bytes, with float3x3 taking 48. Change them together.
 
@@ -205,13 +206,12 @@ Don't drive the phone's UI or send it input. Ask the human to check these and te
 - Indoors, the compass-corrected heading was off by up to 15° (yaw; tilt within 3°), so
   `MotionTracker` now uses the gyroscope-only frame. On two outdoor captures since, the heading
   was off by a median of 0.2–0.5° (max 1.9°). Indoors with the gyroscope alone is untested.
+- The compass heading hasn't been checked against known bearings on a phone yet. It runs a second
+  `CMMotionManager` (north frame) next to the gyroscope-only one. Apple recommends a single
+  instance, so check that the stitches' yaw corrections stay as small as before.
 - The ultra-wide's recorded FOV (106°, from the video format) is wider than its photos' EXIF says
   (14 mm equivalent, about 102°). Bundle adjustment refines focal length, but starts 8% off.
 - Alignment doesn't model parallax.
 - No HDR brackets.
 - No visionOS viewer.
 - No Street View upload.
-- The heading comes from a second `CMMotionManager`, though Apple suggests one per app. If
-  MotionTracker's samples come slower while capturing, that is the first suspect.
-- Untested on a phone: the heading's sign and frame (PanoCore's tests cover the maths, not
-  Core Motion's frames).

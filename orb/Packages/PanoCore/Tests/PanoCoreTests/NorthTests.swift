@@ -11,76 +11,94 @@ final class NorthTests: XCTestCase {
             * Mat3.rotation(axis: Vec3(0, 1, 0), angle: roll)
     }
 
-    func testTurnRecoversTheYawBetweenFramesAtAnyAttitude() {
+    private func wrapped(_ a: Double) -> Double { atan2(sin(a), cos(a)) }
+
+    func testWorldXRecoversTheYawBetweenFramesAtAnyAttitude() {
         for turn in [-179.0, -90, -12.5, 0, 33, 90, 179.5] {
             for (yaw, pitch, roll) in [(0.0, 90.0, 0.0), (40.0, 80.0, 5.0), (-120.0, 100.0, -8.0), (200.0, 10.0, 0.0)] {
-                let orb = attitude(yaw: radians(yaw), pitch: radians(pitch), roll: radians(roll))
-                let trueNorth = Mat3.rotation(axis: up, angle: radians(turn)) * orb
-                let got = degrees(NorthReference.turn(trueNorth: trueNorth, orb: orb))
-                XCTAssertEqual(NorthReference.wrapped(radians(got - turn)), 0, accuracy: 1e-9,
+                let gyro = attitude(yaw: radians(yaw), pitch: radians(pitch), roll: radians(roll))
+                // The north frame is the gyroscope's turned by `turn` about Z, so the gyroscope's
+                // X sits at longitude -turn in it.
+                let north = Mat3.rotation(axis: up, angle: radians(turn)) * gyro
+                let got = Bearing.worldX(north: north, gyro: gyro)
+                XCTAssertEqual(wrapped(got + radians(turn)), 0, accuracy: 1e-9,
                                "turn \(turn) at yaw \(yaw) pitch \(pitch)")
             }
         }
     }
 
-    func testBearingIsClockwiseFromTrueNorth() {
-        // Orb's X axis points east: the turn to the true-north frame (X north, Y west) is -90°.
-        let east = Vec3(0, -1, 0)  // east in the true-north frame
-        let turn = NorthReference.turn(trueNorth: Mat3(columns: east, Vec3(1, 0, 0), up), orb: .identity)
-        XCTAssertEqual(degrees(turn), -90, accuracy: 1e-9)
-        let ref = NorthReference(turnDegrees: degrees(turn), spreadDegrees: 0, samples: 10)
-        XCTAssertEqual(ref.bearing(longitude: 0), 90, accuracy: 1e-9)  // Orb's X: east
-        XCTAssertEqual(ref.bearing(longitude: radians(90)), 180, accuracy: 1e-9)  // clockwise: south
-        XCTAssertEqual(ref.bearing(longitude: radians(-90)), 0, accuracy: 1e-9)  // north
-        XCTAssertEqual(ref.bearing(longitude: radians(-100)), 350, accuracy: 1e-9)
+    func testBearingIsClockwiseFromNorth() {
+        // The gyroscope's X axis points east: in the north frame (X north, Y west), that's -Y.
+        let east = Vec3(0, -1, 0)
+        let worldX = Bearing.worldX(north: Mat3(columns: east, Vec3(1, 0, 0), up), gyro: .identity)
+        XCTAssertEqual(degrees(worldX), 90, accuracy: 1e-9)
+        let heading = CaptureHeading(worldX: degrees(worldX), spread: 0, trueNorth: true)
+        XCTAssertEqual(heading.bearing(longitude: 0), 90, accuracy: 1e-9)  // X: east
+        XCTAssertEqual(heading.bearing(longitude: radians(90)), 180, accuracy: 1e-9)  // clockwise: south
+        XCTAssertEqual(heading.bearing(longitude: radians(-90)), 0, accuracy: 1e-9)  // north
+        XCTAssertEqual(heading.bearing(longitude: radians(-100)), 350, accuracy: 1e-9)
     }
 
-    /// The whole chain on a synthetic capture: shot 0 aims due east-north-east (bearing 67.5°),
-    /// the gyroscope's frame starts at an arbitrary turn, and the bearing of the panorama's centre
-    /// comes out as 67.5°.
+    /// The whole chain on a synthetic capture: shot 0 aims east-north-east (bearing 67.5°), the
+    /// gyroscope's frame starts at an arbitrary turn, and the panorama's centre comes out at 67.5°.
     func testPanoramaCentreBearingFromShotZero() {
-        let arbitrary = radians(123.0)  // true-north frame -> Orb's frame
+        let arbitrary = radians(123.0)  // north frame -> gyroscope frame
         let bearing = radians(67.5)
-        // In the true-north frame the camera's optical axis is at longitude = bearing, level.
-        let axisTrue = Vec3(cos(bearing), -sin(bearing), 0)
-        let axisOrb = Mat3.rotation(axis: up, angle: -arbitrary) * axisTrue
-        let centre = atan2(-axisOrb.y, axisOrb.x)  // as the stitcher centres the panorama
+        // In the north frame the camera's optical axis is at longitude = bearing, level.
+        let axisNorth = Vec3(cos(bearing), -sin(bearing), 0)
+        let axisGyro = Mat3.rotation(axis: up, angle: -arbitrary) * axisNorth
+        let centre = atan2(-axisGyro.y, axisGyro.x)  // as the stitcher centres the panorama
         let device = attitude(yaw: 0.3, pitch: radians(90), roll: 0)
-        let turns = (0..<30).map { k -> Double in
+        var mean = BearingMean()
+        for k in 0..<30 {
             let noise = radians(0.5 * sin(Double(k)))
-            return NorthReference.turn(trueNorth: Mat3.rotation(axis: up, angle: arbitrary + noise) * device, orb: device)
+            mean.add(Bearing.worldX(north: Mat3.rotation(axis: up, angle: arbitrary + noise) * device, gyro: device))
         }
-        let ref = NorthReference.estimate(turns: turns)!
-        XCTAssertEqual(ref.bearing(longitude: centre), 67.5, accuracy: 0.1)
-        XCTAssertLessThan(ref.spreadDegrees, 1)
-        XCTAssertTrue(ref.isReliable)
+        let heading = CaptureHeading(worldX: Bearing.normalized(degrees(mean.mean!)), spread: degrees(mean.spread),
+                                     trueNorth: true, calibrated: true)
+        XCTAssertEqual(heading.bearing(longitude: centre), 67.5, accuracy: 0.1)
+        XCTAssertLessThan(heading.spread, 1)
+        XCTAssertTrue(heading.isReliable)
     }
 
-    func testEstimateWrapsAroundAndDropsMistimedTurns() {
-        var turns = (0..<20).map { radians($0 % 2 == 0 ? 179 : -179) }
-        turns.append(radians(100))  // a pairing mistimed during a fast turn
-        let ref = NorthReference.estimate(turns: turns)!
-        XCTAssertEqual(ref.samples, 20)
-        XCTAssertEqual(abs(ref.turnDegrees), 180, accuracy: 1e-6)
-        XCTAssertEqual(ref.spreadDegrees, 1, accuracy: 0.01)
+    func testMeanWrapsAroundSouth() {
+        var mean = BearingMean()
+        for k in 0..<20 { mean.add(radians(k % 2 == 0 ? 179 : -179)) }
+        XCTAssertEqual(abs(degrees(mean.mean!)), 180, accuracy: 1e-6)
+        XCTAssertEqual(degrees(mean.spread), 1, accuracy: 0.01)
     }
 
-    func testEstimateNeedsEnoughSamples() {
-        XCTAssertNil(NorthReference.estimate(turns: []))
-        XCTAssertNil(NorthReference.estimate(turns: [0, 0.01, 0.02]))
+    func testMeanNeedsReadings() {
+        XCTAssertNil(BearingMean().mean)
+        var opposite = BearingMean()
+        opposite.add(0)
+        opposite.add(.pi)
+        XCTAssertNil(opposite.mean)
     }
 
-    func testDisturbedCompassIsNotReliable() {
-        let turns = (0..<40).map { radians(15 * sin(Double($0))) }
-        let ref = NorthReference.estimate(turns: turns)!
-        XCTAssertGreaterThan(ref.spreadDegrees, NorthReference.reliableSpreadDegrees)
-        XCTAssertFalse(ref.isReliable)
-        XCTAssertFalse(NorthReference(turnDegrees: 0, spreadDegrees: 1, samples: 10, calibration: "uncalibrated").isReliable)
+    func testDisturbedOrUncalibratedCompassIsNotReliable() {
+        var mean = BearingMean()
+        for k in 0..<40 { mean.add(radians(15 * sin(Double(k)))) }
+        XCTAssertGreaterThan(degrees(mean.spread), CaptureHeading.reliableSpread)
+        XCTAssertFalse(CaptureHeading(worldX: 0, spread: degrees(mean.spread), trueNorth: true).isReliable)
+        XCTAssertFalse(CaptureHeading(worldX: 0, spread: 1, trueNorth: true, calibrated: false).isReliable)
+        XCTAssertTrue(CaptureHeading(worldX: 0, spread: 1, trueNorth: true, calibrated: true).isReliable)
     }
 
-    func testOldCapturesWithoutAReferenceStillDecode() throws {
-        struct Record: Codable { var north: NorthReference? }
-        let r = try JSONDecoder().decode(Record.self, from: Data("{}".utf8))
-        XCTAssertNil(r.north)
+    func testOlderCapturesStillDecode() throws {
+        struct Record: Codable { var heading: CaptureHeading? }
+        XCTAssertNil(try JSONDecoder().decode(Record.self, from: Data("{}".utf8)).heading)
+        // From before `calibrated` was recorded: trusted on its spread alone.
+        let json = #"{"heading": {"worldX": 12.5, "spread": 2, "trueNorth": true}}"#
+        let heading = try XCTUnwrap(JSONDecoder().decode(Record.self, from: Data(json.utf8)).heading)
+        XCTAssertNil(heading.calibrated)
+        XCTAssertTrue(heading.isReliable)
+    }
+
+    func testLabel() {
+        XCTAssertEqual(Bearing.label(47), "47° NE")
+        XCTAssertEqual(Bearing.label(359.6), "0° N")
+        XCTAssertEqual(Bearing.label(-90), "270° W")
+        XCTAssertLessThan(Bearing.normalized(-1e-15), 360)
     }
 }
