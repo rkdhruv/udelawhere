@@ -154,6 +154,7 @@ private struct InfoSheet: View {
                 LabeledContent("Heading", value: record.heading.map { h in
                     let centre = record.panorama?.heading.map { "Centre \(Bearing.label($0)), " } ?? ""
                     return centre + String(format: "±%.0f°", h.spread) + (h.trueNorth ? "" : " (magnetic)")
+                        + (h.isReliable ? "" : " (compass disturbed)")
                 } ?? "Not recorded")
                 if let p = record.panorama {
                     LabeledContent("Panorama", value: "\(p.width) × \(p.height)")

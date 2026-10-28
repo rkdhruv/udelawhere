@@ -31,18 +31,6 @@ struct CaptureLocation: Codable, Hashable {
     var accuracy: Double
 }
 
-/// Which way north is, so every direction in the capture has a compass bearing.
-struct CaptureHeading: Codable, Hashable {
-    /// Bearing of the shot rotations' world X axis, degrees clockwise from north. Those rotations
-    /// come from the gyroscope alone, so X is wherever the phone pointed when tracking began.
-    var worldX: Double
-    /// Spread (circular standard deviation) of the compass readings averaged, degrees. A magnetic
-    /// disturbance that is the same in every direction biases them without widening it.
-    var spread: Double
-    /// From true north, or magnetic north when location was off.
-    var trueNorth: Bool
-}
-
 /// One capture: its shots, and the panorama once stitched. Saved as `capture.json` in the
 /// capture's folder next to the shot files, `pano.jpg`, `planet.jpg` and `thumb.jpg`.
 struct CaptureRecord: Codable, Hashable, Identifiable {

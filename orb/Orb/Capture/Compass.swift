@@ -41,53 +41,19 @@ final class Compass {
         if first == nil { first = north.time }
         // The compass frame takes a moment to settle after it starts.
         guard let first, north.time - first > 1, let gyro = motion.rotation(at: north.time) else { return }
-        // The gyroscope frame's X axis, in the north frame (X north, Y west, so longitude is the
-        // bearing).
-        let x = (north.rotation * gyro.transposed).column(0)
-        all.add(x.longitude)
-        if north.compassCalibrated { calibrated.add(x.longitude) }
+        let x = Bearing.worldX(north: north.rotation, gyro: gyro)
+        all.add(x)
+        if north.compassCalibrated { calibrated.add(x) }
     }
 
     /// Readings from while Core Motion counted the compass as calibrated, if there are enough;
     /// nil until there are enough of any.
     var heading: CaptureHeading? {
-        let readings = calibrated.count >= 30 ? calibrated : all
+        let isCalibrated = calibrated.count >= 30
+        let readings = isCalibrated ? calibrated : all
         guard readings.count >= 30, let mean = readings.mean else { return nil }
         return CaptureHeading(worldX: Bearing.normalized(mean * 180 / .pi), spread: readings.spread * 180 / .pi,
-                              trueNorth: trueNorth)
-    }
-}
-
-/// Running circular mean of angles, in radians.
-private struct BearingMean {
-    private var x = 0.0, y = 0.0
-    private(set) var count = 0
-
-    mutating func add(_ angle: Double) {
-        x += cos(angle)
-        y += sin(angle)
-        count += 1
-    }
-
-    /// Length of the mean of the angles' unit vectors: 1 when they all agree.
-    private var resultant: Double { count > 0 ? hypot(x, y) / Double(count) : 0 }
-    var mean: Double? { resultant > 1e-6 ? atan2(y, x) : nil }
-    /// Circular standard deviation.
-    var spread: Double { sqrt(-2 * log(max(1e-12, resultant))) }
-}
-
-enum Bearing {
-    /// In 0..<360 degrees.
-    static func normalized(_ degrees: Double) -> Double {
-        // Twice, since adding 360 to a tiny negative remainder rounds to 360.
-        (degrees.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
-    }
-
-    /// "47° NE": whole degrees from north, and the nearest of the eight compass points.
-    static func label(_ degrees: Double) -> String {
-        let d = normalized(degrees.rounded())
-        let points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-        return "\(Int(d))° \(points[Int((d / 45).rounded()) % 8])"
+                              trueNorth: trueNorth, calibrated: isCalibrated)
     }
 }
 

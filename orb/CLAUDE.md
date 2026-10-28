@@ -125,7 +125,8 @@ Don't drive the phone's UI or send it input. Ask the human to check these and te
 - **Compass.** About two seconds into a capture, a bearing label ("47° NE") joins the GPS label.
   It should match the Compass app when the back camera faces the same way. In the viewer, the
   label at the top should read the real bearing of what's in the middle of the screen (check it
-  against a street on a map). Details shows the centre's bearing and the compass spread.
+  against a street on a map). Details shows the centre's bearing and the compass spread, and
+  "compass disturbed" when the heading was kept out of `pano.jpg` (likely indoors).
 - **Report back.** Nate wants a raw capture folder for tuning: Files › On My iPhone › Orb ›
   Captures › `<uuid>`, which holds `capture.json`, `shot-NN.heic` and `pano.jpg`.
 
@@ -137,6 +138,8 @@ Don't drive the phone's UI or send it input. Ask the human to check these and te
   - `ShotPlan` decides where to point the camera.
   - `Matcher`, `BundleAdjuster`, `Blender` and `Stitcher` do the stitching.
   - `PanoRender.littlePlanet` draws the little-planet image.
+  - `North.swift`: compass bearings, their circular mean, and `CaptureHeading`, including
+    whether the heading is reliable enough to write into the JPEG.
   - Tests render a procedural sphere through simulated cameras, corrupt the rotations and focal
     length, and check that stitching recovers them.
 - `Orb/Capture/`: `CameraController` (AVFoundation, photo output, exposure lock),
@@ -173,7 +176,8 @@ Don't drive the phone's UI or send it input. Ask the human to check these and te
     extent spans the longer side, so turning the phone keeps the scale.
 - **Compass heading.** `CaptureHeading.worldX` is the bearing of the shot rotations' world X.
   The panorama's centre is at `worldX` plus `StitchReport.centerLongitude`
-  (`PanoramaInfo.heading`, also written to the JPEG). A direction's bearing is that plus its
+  (`PanoramaInfo.heading`, also written to the JPEG if `CaptureHeading.isReliable`: spread
+  of 5° or less, from calibrated readings). A direction's bearing is that plus its
   longitude. Core Motion's north frames are X north, Y west, Z up, so longitude there is bearing.
 - **Uniforms.** `PanoRenderer.Uniforms` and the `Uniforms` struct in `Pano.metal` are both
   64 bytes, with float3x3 taking 48. Change them together.

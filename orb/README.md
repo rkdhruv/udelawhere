@@ -75,6 +75,10 @@ as bearings do, so a column `x` of a panorama `W` pixels wide faces
 `PoseHeadingDegrees + 360 × (x + 0.5) / W − 180` degrees (modulo 360). The viewer shows the
 bearing you face, and Details the centre's bearing and the spread of the compass readings.
 
+The JPEG only gets the heading when it can be trusted: the compass readings spread by 5° or less,
+and were taken while the compass was calibrated. Otherwise, as often indoors, the heading stays in
+`capture.json` and Details marks it "compass disturbed".
+
 ## Names, folders and sharing
 
 - Drag a panorama onto a folder in the library to file it there.
@@ -108,4 +112,5 @@ bearing you face, and Details the centre's bearing and the spread of the compass
 - Keep location on, so the heading is from true north. Without it, the heading is from magnetic
   north, about 11° off in Newark, and Details says so.
 - Stand clear of cars, railings, steel pillars and big electronics. They bend the magnetic field
-  near them. Steel inside buildings does too, so indoor headings are less reliable.
+  near them. Steel inside buildings does too, so indoor headings are less reliable, and often
+  left out of the JPEG.
