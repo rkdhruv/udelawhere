@@ -83,6 +83,10 @@ The game is live at https://pages.eecis.udel.edu/udelawhere-0f486a/.
 Every push to `main` builds the app and publishes it to GitLab Pages, through the `pages` job in
 `.gitlab-ci.yml`.
 
+The team works on GitHub. The class GitLab project is a copy of it, code and issues, updated every
+10 minutes by the `mirror` job; see [docs/mirror.md](docs/mirror.md). Pushes to `main` reach GitLab
+Pages through it, so a merge on GitHub is live within about 15 minutes.
+
 The app is served from a subpath there, so build asset and photo URLs from
 `import.meta.env.BASE_URL` rather than hardcoding a leading `/`. The app needs no API keys; if one
 is ever added, store it under Settings > CI/CD > Variables instead of committing it.
