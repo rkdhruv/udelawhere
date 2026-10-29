@@ -3,6 +3,8 @@
   color: var(--color-white);
   background: var(--color-sign-blue);
   min-height: 100vh;
+  /* Confetti flies past the sides; clip it rather than letting it scroll the page sideways. */
+  overflow-x: clip;
 }
 
 /* Hero: the total as the headline, ruled off like Home's. */
@@ -23,6 +25,7 @@
 }
 
 .summary-total {
+  position: relative;
   margin: 0.5rem 0 0;
   display: flex;
   flex-direction: column;
@@ -267,15 +270,39 @@
     animation: summary-rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay, 0ms) backwards;
   }
 
-  .summary-total-points.summary-total-done {
+  /* Skipped: everything still waiting to rise in shows at once. */
+  .summary-skipped .summary-reveal {
+    animation: none;
+  }
+
+  /* These play when the total lands, skipped or not, so they outrank the rule above. */
+  .summary .summary-total-points.summary-total-done {
     animation: summary-pop 450ms cubic-bezier(0.3, 1.5, 0.55, 1);
   }
 
-  /* A new best lands with the total's pop, then pops itself. */
-  .summary-best-new.summary-reveal {
-    animation:
-      summary-rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay, 0ms) backwards,
-      summary-pop 450ms cubic-bezier(0.3, 1.5, 0.55, 1) calc(var(--delay, 0ms) + 450ms);
+  .summary .summary-best.summary-best-cheer {
+    animation: summary-cheer 800ms cubic-bezier(0.3, 1.5, 0.55, 1) 150ms backwards;
+  }
+}
+
+/* A new best: the total glows gold while the confetti flies. */
+.summary-total-best {
+  text-shadow:
+    0 0 1.5rem rgb(255 210 0 / 0.55),
+    0 0 0.25rem rgb(255 210 0 / 0.4);
+}
+
+@keyframes summary-cheer {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-6deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.2) rotate(3deg);
+  }
+  70% {
+    transform: scale(0.95) rotate(-1deg);
   }
 }
 

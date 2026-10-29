@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate } from 'react-router';
 import { stepProgress, useAnimationClock } from '../animation';
+import Confetti from '../components/Confetti';
 import SummaryMap from '../components/SummaryMap';
 import { formatDistance, formatPoints } from '../format';
 import { totalPoints, type RoundRecord } from '../game';
@@ -136,7 +137,7 @@ export default function Summary() {
 function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
   const lastRowStartMs = rowStartMs(rounds.length - 1);
   const endMs = lastRowStartMs + COUNT_MS;
-  const elapsedMs = useAnimationClock(endMs);
+  const { elapsedMs, skipped, skip } = useAnimationClock(endMs);
 
   const shown = rounds.map((round, i) => {
     const progress = stepProgress(elapsedMs, rowStartMs(i), COUNT_MS);
@@ -151,14 +152,33 @@ function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
   const possible = rounds.length * MAX_POINTS;
   const done = elapsedMs >= endMs;
   const best = useBestStatus(rounds);
+  // Once the total has landed, so skipping to the end celebrates right away.
+  const celebrate = done && best?.isNewBest === true;
+
+  // Any key skips too, so keyboard players aren't left waiting.
+  useEffect(() => {
+    if (done) return;
+    window.addEventListener('keydown', skip);
+    return () => window.removeEventListener('keydown', skip);
+  }, [done, skip]);
 
   return (
-    <main className="summary">
+    // A tap or click anywhere jumps to the end of the count-up and shows everything at once.
+    <main
+      className={skipped ? 'summary summary-skipped' : 'summary'}
+      onPointerDown={done ? undefined : skip}
+    >
       <header className="summary-hero">
         <h1 className="summary-title summary-reveal">Final score</h1>
         <p className="summary-total">
           <span
-            className={`summary-total-points summary-reveal${done && total > 0 ? ' summary-total-done' : ''}`}
+            className={[
+              'summary-total-points summary-reveal',
+              done && total > 0 && 'summary-total-done',
+              celebrate && 'summary-total-best',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             style={revealAt(150)}
           >
             <RollingNumber current={formatPoints(shownTotal)} final={formatPoints(total)} />
@@ -166,10 +186,17 @@ function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
           <span className="summary-total-possible summary-reveal" style={revealAt(300)}>
             out of {formatPoints(possible)}
           </span>
+          {celebrate && <Confetti />}
         </p>
         {best && (
           <p
-            className={`summary-best summary-reveal${best.isNewBest ? ' summary-best-new' : ''}`}
+            className={[
+              'summary-best summary-reveal',
+              best.isNewBest && 'summary-best-new',
+              celebrate && 'summary-best-cheer',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             style={revealAt(endMs)}
           >
             <BestLine status={best} rounds={rounds.length} total={total} />
