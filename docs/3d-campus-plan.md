@@ -1,6 +1,6 @@
 # 3D campus: plan
 
-Status: proposed, 2026-10-26. Owner: Nate. Tracking issue: #53.
+Status: proposed, 2026-10-26. Owner: Nate. Tracking issue: #54.
 The evidence behind every number here is in the [research report](research/3d-campus.md).
 
 ## Goal
@@ -120,59 +120,59 @@ that is recorded in `campus3d/frame.json`.
 ## Phases and tasks
 
 Each task is a GitLab issue (number in brackets) labelled `3d-campus` and assigned to Nate,
-and #53 tracks them all. The dates are proposals for the team to adjust.
+and #54 tracks them all. The dates are proposals for the team to adjust.
 
 ### Phase 0: groundwork (week of Oct 26)
 
 | ID       | Task                            | Needs | Done when                                                                                                                  |
 | -------- | ------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------- |
-| T1 (#31) | Record the three GPU machines   | —     | A table of GPU model, VRAM, OS and free disk for each machine, and how it reaches mustang, is added to this plan           |
-| T2 (#32) | Pull the campus geodata         | —     | Lidar cropped to the campus core, OSM buildings and 2024 imagery are on mustang in a set folder; point density is measured |
-| T3 (#33) | Settle the team decisions D1–D6 | —     | Each decision below is recorded in `docs/decisions.md`                                                                     |
+| T1 (#32) | Record the three GPU machines   | —     | A table of GPU model, VRAM, OS and free disk for each machine, and how it reaches mustang, is added to this plan           |
+| T2 (#33) | Pull the campus geodata         | —     | Lidar cropped to the campus core, OSM buildings and 2024 imagery are on mustang in a set folder; point density is measured |
+| T3 (#34) | Settle the team decisions D1–D6 | —     | Each decision below is recorded in `docs/decisions.md`                                                                     |
 
 ### Phase 1: blockout and movement, or "is it fun?" (Nov 2–15)
 
 | ID       | Task                             | Needs | Done when                                                                                                                               |
 | -------- | -------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| T4 (#34) | Blockout generator for the Green | T2    | A script writes the Green's terrain and buildings as GLB and as a Shake Mod map source, with building heights within 0.5 m of the lidar |
-| T5 (#35) | Play the Green in Shake Mod      | T4    | The map compiles and loads with CS:GO movement; a playtest note covers feel, scale, compile time and world bounds                       |
+| T4 (#35) | Blockout generator for the Green | T2    | A script writes the Green's terrain and buildings as GLB and as a Shake Mod map source, with building heights within 0.5 m of the lidar |
+| T5 (#36) | Play the Green in Shake Mod      | T4    | The map compiles and loads with CS:GO movement; a playtest note covers feel, scale, compile time and world bounds                       |
 
 ### Phase 2: capture kit (Oct 26 – Nov 20, alongside phase 1)
 
 | ID        | Task                                    | Needs | Done when                                                                                                                                 |
 | --------- | --------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| T6 (#36)  | Research phone dimensions for the mount | —     | A table of body size, weight and camera and LiDAR positions for the 14, 15 and 18 Pro Max, from Apple's drawings, and the clamp choice    |
-| T7 (#37)  | Design the three-phone mount            | T6    | Parametric OpenSCAD source and STLs are in `campus3d/mount/`, split into parts that fit the printer's bed                                 |
-| T8 (#38)  | Print and fit-test the mount            | T7    | All three phones are held rigidly, no camera or LiDAR is blocked, and the actual angles are measured                                      |
-| T9 (#39)  | Build the field hub                     | T1    | A test session goes from phone to laptop over the router, then to mustang over Tailscale, with no manual copying                          |
-| T10 (#40) | Orb: record true-north heading          | —     | Each capture saves its heading and accuracy, outdoors heading matches a known landmark, and it merges **before the main GeoGuessr shoot** |
-| T11 (#41) | Coverage check for the hub              | T9    | From a session's poses and GPS, a map of each phone's path, with blur, tracking loss and gaps flagged                                     |
+| T6 (#37)  | Research phone dimensions for the mount | —     | A table of body size, weight and camera and LiDAR positions for the 14, 15 and 18 Pro Max, from Apple's drawings, and the clamp choice    |
+| T7 (#38)  | Design the three-phone mount            | T6    | Parametric OpenSCAD source and STLs are in `campus3d/mount/`, split into parts that fit the printer's bed                                 |
+| T8 (#39)  | Print and fit-test the mount            | T7    | All three phones are held rigidly, no camera or LiDAR is blocked, and the actual angles are measured                                      |
+| T9 (#40)  | Build the field hub                     | T1    | A test session goes from phone to laptop over the router, then to mustang over Tailscale, with no manual copying                          |
+| T10 (#41) | Orb: record true-north heading          | —     | Each capture saves its heading and accuracy, outdoors heading matches a known landmark, and it merges **before the main GeoGuessr shoot** |
+| T11 (#42) | Coverage check for the hub              | T9    | From a session's poses and GPS, a map of each phone's path, with blur, tracking loss and gaps flagged                                     |
 
 ### Phase 3: pilot (capture on the weekend of Nov 21–22; decisions by Dec 6)
 
 | ID        | Task                         | Needs        | Done when                                                                                                                            |
 | --------- | ---------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| T12 (#42) | Pilot capture of one area    | T8, T9       | About 50 × 50 m captured three ways (described below), with the data on mustang and a capture log                                    |
-| T13 (#43) | Reconstruction v0 on mustang | T1, T2, T12  | COLMAP and splat training run end to end, and the three capture methods are compared on quality, minutes on site, GPU-hours and disk |
-| T14 (#44) | Web 3D prototype             | T4, T13      | The pilot splat, aligned with the blockout, is walkable in the browser at 30 fps or more on a team laptop                            |
-| T15 (#45) | Pilot review                 | T5, T13, T14 | Decisions are recorded on walk mode, mount angles, a 360 camera, station spacing and the capture protocol                            |
+| T12 (#43) | Pilot capture of one area    | T8, T9       | About 50 × 50 m captured three ways (described below), with the data on mustang and a capture log                                    |
+| T13 (#44) | Reconstruction v0 on mustang | T1, T2, T12  | COLMAP and splat training run end to end, and the three capture methods are compared on quality, minutes on site, GPU-hours and disk |
+| T14 (#45) | Web 3D prototype             | T4, T13      | The pilot splat, aligned with the blockout, is walkable in the browser at 30 fps or more on a team laptop                            |
+| T15 (#46) | Pilot review                 | T5, T13, T14 | Decisions are recorded on walk mode, mount angles, a 360 camera, station spacing and the capture protocol                            |
 
 ### Phase 4: production (December to March, gated by T15)
 
 | ID        | Task                                   | Needs                    | Done when                                                                                                                                          |
 | --------- | -------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T16 (#46) | Orb walk mode (if T15 chooses it)      | T15                      | Orb records stills triggered by distance walked, with ARKit pose, LiDAR depth and GPS, exports COLMAP or nerfstudio format, and uploads to the hub |
-| T17 (#47) | Training across the three machines     | T13                      | With one container image, an area is split into chunks, trained on separate machines and merged into one streamed splat                            |
-| T18 (#48) | Capture and reconstruct the hero areas | T15, T17 (T16 if chosen) | Each hero area is a splat aligned with the blockout                                                                                                |
-| T19 (#49) | 3D mode in UDelaWhere                  | T3, T14, T18             | A route in the app streams the hero areas, with desktop and phone controls, hosting settled and attribution shown                                  |
-| T20 (#50) | UD campus experience in Shake Mod      | T3, T5                   | The blockout covers the campus core with landmark detail, spawn points and routes, playable in a ghost lobby on mustang                            |
+| T16 (#47) | Orb walk mode (if T15 chooses it)      | T15                      | Orb records stills triggered by distance walked, with ARKit pose, LiDAR depth and GPS, exports COLMAP or nerfstudio format, and uploads to the hub |
+| T17 (#48) | Training across the three machines     | T13                      | With one container image, an area is split into chunks, trained on separate machines and merged into one streamed splat                            |
+| T18 (#49) | Capture and reconstruct the hero areas | T15, T17 (T16 if chosen) | Each hero area is a splat aligned with the blockout                                                                                                |
+| T19 (#50) | 3D mode in UDelaWhere                  | T3, T14, T18             | A route in the app streams the hero areas, with desktop and phone controls, hosting settled and attribution shown                                  |
+| T20 (#51) | UD campus experience in Shake Mod      | T3, T5                   | The blockout covers the campus core with landmark detail, spawn points and routes, playable in a ghost lobby on mustang                            |
 
 ### Phase 5: integration and release (April)
 
 | ID        | Task                                          | Needs                        | Done when                                                                                                                                         |
 | --------- | --------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| T21 (#51) | Place the GeoGuessr panoramas in 3D (stretch) | T10, T18                     | Each hero-area panorama is registered in the model, which opens up "movement between linked panoramas" (an open game mode in `docs/decisions.md`) |
-| T22 (#52) | Release checks                                | before any public 3D release | Faces and number plates are blurred, UD has approved its marks, OSM and USGS are credited, and licences are reviewed                              |
+| T21 (#52) | Place the GeoGuessr panoramas in 3D (stretch) | T10, T18                     | Each hero-area panorama is registered in the model, which opens up "movement between linked panoramas" (an open game mode in `docs/decisions.md`) |
+| T22 (#53) | Release checks                                | before any public 3D release | Faces and number plates are blurred, UD has approved its marks, OSM and USGS are credited, and licences are reviewed                              |
 
 ### Order and gates
 

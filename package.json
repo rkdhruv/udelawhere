@@ -14,6 +14,7 @@
     "photos:locations": "node scripts/extract-locations.ts",
     "photos:web": "node scripts/build-web-photos.ts",
     "validate": "node scripts/validate-locations.ts",
+    "mirror": "node scripts/mirror-to-gitlab.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run lint && npm run typecheck && npm run format:check && npm run validate"

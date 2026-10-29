@@ -1,5 +1,6 @@
 # GitLab counterpart of .github/workflows/ci.yml: the same checks on every push, plus a deploy to
-# GitLab Pages on every push to main.
+# GitLab Pages on every push to main. The team works on GitHub; the scheduled `mirror` job copies
+# it here (docs/mirror.md), and its pushes run these jobs like any other push.
 
 default:
   image: node:24
@@ -11,6 +12,8 @@ default:
     - npm ci --cache .npm --prefer-offline
 
 check:
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
   script:
     - npm run lint
     - npm run typecheck
@@ -22,7 +25,7 @@ check:
 pages:
   stage: deploy
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
     # Pages serves the project from a subpath, so build with that path as the base. Vite expects
     # the base to end in a slash and keeps BASE_URL as given, so add one if the URL has none.
@@ -36,3 +39,19 @@ pages:
     - echo "Deployed to $CI_PAGES_URL"
   artifacts:
     paths: [public]
+
+# Copies GitHub to this project: every branch and tag, then the issues, labels, milestones and
+# comments. Runs from a pipeline schedule; setup and limits are in docs/mirror.md.
+mirror:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  # Two runs at once would race to create the same issues.
+  resource_group: mirror
+  cache: []
+  before_script: []
+  script:
+    - git clone --quiet --mirror "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPO:-rkdhruv/udelawhere}.git" /tmp/github
+    # Branches deleted on GitHub are deleted here too. main is protected without force pushes, so
+    # if someone committed to it here directly, the push fails instead of losing their commit.
+    - git -C /tmp/github push --prune "https://mirror:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+    - node scripts/mirror-to-gitlab.ts

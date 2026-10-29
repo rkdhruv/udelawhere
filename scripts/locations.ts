@@ -51,7 +51,7 @@ export function idFromFilename(file: string): string {
 
 /**
  * Served photos get random names, so a player can't tell the spot from the file their browser
- * downloads (#30). A location keeps its name once given one.
+ * downloads (#31). A location keeps its name once given one.
  */
 export const IMAGE_PATH = /^photos\/[0-9a-f]{16}\.jpg$/;
 
