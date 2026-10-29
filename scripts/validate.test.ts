@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { Location } from './locations.ts';
 import { validateLocations, validateTiles, type PhotoFile } from './validate.ts';
 
+/** Random photo names, as `npm run photos:locations` gives them. */
+const PHOTO = '0123456789abcdef';
+const OTHER_PHOTO = 'fedcba9876543210';
+
 function location(overrides: Partial<Location> = {}): Location {
   return {
     id: 'north-green-mid',
     name: 'North Green, middle',
     lat: 39.68029,
     lng: -75.75237,
-    image: 'photos/north-green-mid.jpg',
+    image: `photos/${PHOTO}.jpg`,
     capturedAt: '2026-10-01T14:30:00-04:00',
     capturedBy: 'nathancblack',
     indoor: false,
@@ -17,20 +21,23 @@ function location(overrides: Partial<Location> = {}): Location {
   };
 }
 
-function photo(path = 'photos/north-green-mid.jpg', width = 4096, height = 2048): PhotoFile {
+function photo(path = `photos/${PHOTO}.jpg`, width = 4096, height = 2048): PhotoFile {
   return { path, width, height };
 }
 
-/** The full photo and the preview of the location with this id. */
-function photos(id = 'north-green-mid'): PhotoFile[] {
-  return [photo(`photos/${id}.jpg`), photo(`photos/preview/${id}.jpg`, 1024, 512)];
+/** The full photo and the preview with this name. */
+function photos(name = PHOTO): PhotoFile[] {
+  return [photo(`photos/${name}.jpg`), photo(`photos/preview/${name}.jpg`, 1024, 512)];
 }
 
 describe('validateLocations', () => {
   it('accepts valid locations with matching photos', () => {
     const result = validateLocations(
-      [location(), location({ id: 'gore-hall', image: 'photos/gore-hall.jpg', capturedAt: null })],
-      [...photos(), ...photos('gore-hall')],
+      [
+        location(),
+        location({ id: 'gore-hall', image: `photos/${OTHER_PHOTO}.jpg`, capturedAt: null }),
+      ],
+      [...photos(), ...photos(OTHER_PHOTO)],
     );
     expect(result).toEqual({ errors: [], warnings: [] });
   });
@@ -102,22 +109,31 @@ describe('validateLocations', () => {
 
   describe('ids', () => {
     it('requires kebab-case', () => {
-      const entry = location({ id: 'North_Green', image: 'photos/North_Green.jpg' });
-      expect(validateLocations([entry], photos('North_Green')).errors).toEqual([
+      const entry = location({ id: 'North_Green' });
+      expect(validateLocations([entry], photos()).errors).toEqual([
         '"North_Green": id should be kebab-case, like "memorial-hall-steps"',
       ]);
     });
 
     it('rejects duplicates', () => {
-      const result = validateLocations([location(), location({ name: 'Copy' })], photos());
+      const copy = location({ name: 'Copy', image: `photos/${OTHER_PHOTO}.jpg` });
+      const result = validateLocations([location(), copy], [...photos(), ...photos(OTHER_PHOTO)]);
       expect(result.errors).toEqual(['"north-green-mid": id is used by more than one location']);
     });
+  });
 
-    it('requires the image to be named after the id', () => {
-      const entry = location({ image: 'photos/green.jpg' });
-      expect(validateLocations([entry], photos('green')).errors).toEqual([
-        '"north-green-mid": image should be "photos/north-green-mid.jpg" to match the id',
+  describe('images', () => {
+    it("requires a random name that doesn't give the spot away", () => {
+      const entry = location({ image: 'photos/north-green-mid.jpg' });
+      expect(validateLocations([entry], photos('north-green-mid')).errors).toEqual([
+        '"north-green-mid": image should have a random name, like "photos/3f9c0a1b2d4e5f60.jpg", ' +
+          "so it doesn't give the spot away; run npm run photos:locations",
       ]);
+    });
+
+    it('rejects an image used by more than one location', () => {
+      const result = validateLocations([location(), location({ id: 'gore-hall' })], photos());
+      expect(result.errors).toEqual(['"gore-hall": image is used by more than one location']);
     });
   });
 
@@ -125,14 +141,14 @@ describe('validateLocations', () => {
     it('reports a missing photo', () => {
       const [, preview] = photos();
       expect(validateLocations([location()], [preview]).errors).toEqual([
-        '"north-green-mid": photo public/photos/north-green-mid.jpg not found; run npm run photos:web',
+        `"north-green-mid": photo public/photos/${PHOTO}.jpg not found; run npm run photos:web`,
       ]);
     });
 
     it('reports a missing preview', () => {
       const [full] = photos();
       expect(validateLocations([location()], [full]).errors).toEqual([
-        '"north-green-mid": photo public/photos/preview/north-green-mid.jpg not found; run npm run photos:web',
+        `"north-green-mid": photo public/photos/preview/${PHOTO}.jpg not found; run npm run photos:web`,
       ]);
     });
 
@@ -140,15 +156,15 @@ describe('validateLocations', () => {
       const [, preview] = photos();
       const tall = photo(undefined, 4096, 3072);
       expect(validateLocations([location()], [tall, preview]).errors).toEqual([
-        '"north-green-mid": photo public/photos/north-green-mid.jpg is 4096x3072; the 360 viewer needs 2:1',
+        `"north-green-mid": photo public/photos/${PHOTO}.jpg is 4096x3072; the 360 viewer needs 2:1`,
       ]);
     });
 
     it('requires a 2:1 preview', () => {
       const [full] = photos();
-      const square = photo('photos/preview/north-green-mid.jpg', 512, 512);
+      const square = photo(`photos/preview/${PHOTO}.jpg`, 512, 512);
       expect(validateLocations([location()], [full, square]).errors).toEqual([
-        '"north-green-mid": photo public/photos/preview/north-green-mid.jpg is 512x512; the 360 viewer needs 2:1',
+        `"north-green-mid": photo public/photos/preview/${PHOTO}.jpg is 512x512; the 360 viewer needs 2:1`,
       ]);
     });
 
