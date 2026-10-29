@@ -3,7 +3,9 @@
 The team works on GitHub ([rkdhruv/udelawhere](https://github.com/rkdhruv/udelawhere)): branches,
 pull requests, issues and reviews all happen there. The class GitLab project
 ([dhruvpat/udelawhere](https://gitlab.eecis.udel.edu/dhruvpat/udelawhere)) is a copy of it, kept up
-to date by the `mirror` job in `.gitlab-ci.yml`, which a pipeline schedule runs every 10 minutes.
+to date by the `mirror` job in `.gitlab-ci.yml`, which a pipeline schedule runs every day at
+9:30 am Eastern. To sync sooner, for example to get a merge onto GitLab Pages before a demo, open
+Build → Pipeline schedules and press Run on the schedule.
 
 GitLab can't be reached from off campus, so GitHub can't push to it. The job runs on GitLab's own
 runner instead and pulls from GitHub.
@@ -50,8 +52,8 @@ Done once by a GitLab project owner (Dhruv) and the GitHub repo owner (also Dhru
    masked and protected.
 4. **Protected `main`.** Settings → Repository → Protected branches: `main` allows pushes from
    Maintainers and has "Allowed to force push" off.
-5. **Schedule.** Build → Pipeline schedules → New schedule: interval `*/10 * * * *`, target branch
-   `main`.
+5. **Schedule.** Build → Pipeline schedules → New schedule: interval `30 9 * * *`, cron timezone
+   `[UTC-5] Eastern Time (US & Canada)`, target branch `main`.
 
 To try it without changing anything, run it locally with your own tokens:
 

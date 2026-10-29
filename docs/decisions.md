@@ -22,7 +22,7 @@ dig through chat history later.
 | 2026-10-22 | Add a leaderboard, scored by Supabase, not the browser                        | Ranked separately for 3, 5, and 10 rounds; signed-in players only                 |
 | 2026-10-28 | Served photos get random names, not names of the spot                         | Given once by `npm run photos:locations` (#31)                                    |
 | 2026-10-29 | No shared folder for original photos                                          | Whoever takes a photo keeps the original and runs the pipeline (#18)              |
-| 2026-10-29 | The team works on GitHub; GitLab is a copy updated every 10 minutes           | GitLab is down often and off campus; `mirror` job, see `docs/mirror.md`           |
+| 2026-10-29 | The team works on GitHub; GitLab is a copy updated daily at 9:30 am           | GitLab is down often and off campus; `mirror` job, see `docs/mirror.md`           |
 
 ## Open
 

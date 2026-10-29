@@ -84,8 +84,9 @@ Every push to `main` builds the app and publishes it to GitLab Pages, through th
 `.gitlab-ci.yml`.
 
 The team works on GitHub. The class GitLab project is a copy of it, code and issues, updated every
-10 minutes by the `mirror` job; see [docs/mirror.md](docs/mirror.md). Pushes to `main` reach GitLab
-Pages through it, so a merge on GitHub is live within about 15 minutes.
+day at 9:30 am by the `mirror` job; see [docs/mirror.md](docs/mirror.md). Pushes to `main` reach
+GitLab Pages through it, so a merge on GitHub goes live the next morning, or sooner if someone runs
+the schedule by hand.
 
 The app is served from a subpath there, so build asset and photo URLs from
 `import.meta.env.BASE_URL` rather than hardcoding a leading `/`. The app needs no API keys; if one
