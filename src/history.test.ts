@@ -8,8 +8,10 @@ import {
   bestStatus,
   clearHistory,
   gameRecord,
+  isPerfect,
   loadHistory,
   parseHistory,
+  perfectGames,
   recentGames,
   recordFinishedGame,
   type GameRecord,
@@ -115,6 +117,33 @@ describe('bestGame and bestGames', () => {
   it('lists one best per mode played, fewest rounds first', () => {
     expect(bestGames(history)).toEqual([history[2], history[1]]);
     expect(bestGames([])).toEqual([]);
+  });
+});
+
+describe('perfect games', () => {
+  const perfect3 = game([5000, 5000, 5000], 1);
+  const perfect5 = game([5000, 5000, 5000, 5000, 5000], 2);
+  const almost3 = game([5000, 5000, 4999], 3);
+
+  it('is perfect only when every round scored full points', () => {
+    expect(isPerfect(perfect3)).toBe(true);
+    expect(isPerfect(perfect5)).toBe(true);
+    expect(isPerfect(almost3)).toBe(false);
+  });
+
+  it('counts perfect games per mode', () => {
+    const history = [perfect3, almost3, perfect5, game([5000, 5000, 5000], 4)];
+    expect(perfectGames(history, 3)).toBe(2);
+    expect(perfectGames(history, 5)).toBe(1);
+    expect(perfectGames(history, 10)).toBe(0);
+    expect(perfectGames([], 3)).toBe(0);
+  });
+
+  it('keeps every perfect game when trimming, so the count never goes down', () => {
+    let history = [perfect3, game([5000, 5000, 5000], 2), game([5000, 5000, 5000], 3)];
+    for (let i = 0; i < MAX_GAMES + 10; i++) history = addGame(history, game([10, 10, 10], 4));
+    expect(history).toHaveLength(MAX_GAMES);
+    expect(perfectGames(history, 3)).toBe(3);
   });
 });
 

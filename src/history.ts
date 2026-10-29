@@ -16,7 +16,7 @@ export interface GameRecord {
 /** Every remembered game, oldest first. */
 export type History = GameRecord[];
 
-/** Games kept. Past this the oldest go, except a mode's best, which is always kept. */
+/** Games kept. Past this the oldest go, except a mode's best and perfect games, always kept. */
 export const MAX_GAMES = 50;
 
 /** The record of a finished game. */
@@ -76,10 +76,23 @@ export function recentGames(history: History, count = 5): GameRecord[] {
   return history.slice(-count).reverse();
 }
 
-/** Adds a game, dropping the oldest past MAX_GAMES but never the best of a mode. */
+/** A game where every round scored full points. */
+export function isPerfect(game: GameRecord): boolean {
+  return game.points.every((points) => points === MAX_POINTS);
+}
+
+/** How many perfect games the player has had in a mode. */
+export function perfectGames(history: History, rounds: number): number {
+  return history.filter((game) => game.rounds === rounds && isPerfect(game)).length;
+}
+
+/**
+ * Adds a game, dropping the oldest past MAX_GAMES. Never drops a mode's best, or a perfect game,
+ * so neither the bests nor the perfect-game counts ever go down.
+ */
 export function addGame(history: History, game: GameRecord): History {
   const next = [...history, game];
-  const keep = new Set(bestGames(next));
+  const keep = new Set([...bestGames(next), ...next.filter(isPerfect)]);
   while (next.length > MAX_GAMES) {
     const oldest = next.findIndex((record) => !keep.has(record));
     if (oldest === -1) break;

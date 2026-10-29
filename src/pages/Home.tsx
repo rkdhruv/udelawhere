@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatPoints } from '../format';
-import { bestGames, clearHistory, loadHistory, recentGames } from '../history';
+import { bestGames, clearHistory, loadHistory, perfectGames, recentGames } from '../history';
 import { ROUTES } from '../routes';
 import { MAX_POINTS, PERFECT_RADIUS_M, scoreForDistance } from '../scoring';
 import { roundEmoji } from '../share';
@@ -22,6 +22,18 @@ const roundsLabel = (rounds: number) => `${rounds} round${rounds === 1 ? '' : 's
 
 const formatDay = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+/** How many perfect games (every round full points) the player has had in a mode. */
+function PerfectCount({ count }: { count: number }) {
+  return (
+    <span
+      className={count > 0 ? 'home-bests-perfect home-bests-perfect-some' : 'home-bests-perfect'}
+    >
+      <span aria-hidden="true">★ </span>
+      {count} perfect {count === 1 ? 'game' : 'games'}
+    </span>
+  );
+}
 
 /** Best score per mode and the latest games, from this browser. Hidden until a game is finished. */
 function YourGames() {
@@ -45,6 +57,7 @@ function YourGames() {
             <span className="home-bests-mode">{roundsLabel(game.rounds)}</span>
             <span className="home-bests-total">{formatPoints(game.total)}</span>
             <span className="home-bests-possible">of {formatPoints(game.rounds * MAX_POINTS)}</span>
+            <PerfectCount count={perfectGames(history, game.rounds)} />
           </li>
         ))}
       </ul>
