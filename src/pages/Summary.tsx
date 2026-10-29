@@ -5,6 +5,7 @@ import SummaryMap from '../components/SummaryMap';
 import { formatDistance, formatPoints } from '../format';
 import { totalPoints, type RoundRecord } from '../game';
 import { isFinished } from '../gameState';
+import { bestStatus, loadHistory, type BestStatus } from '../history';
 import { ROUTES } from '../routes';
 import { MAX_POINTS } from '../scoring';
 import { shareResult, shareText, siteUrl, type ShareOutcome } from '../share';
@@ -71,6 +72,57 @@ function ShareButton({ rounds }: { rounds: readonly RoundRecord[] }) {
   );
 }
 
+/**
+ * How this game compares with the player's earlier ones in the same mode, read once from this
+ * browser's history. Undefined if the newest saved game isn't this one, such as when storage is
+ * unavailable and nothing was saved.
+ */
+function useBestStatus(rounds: readonly RoundRecord[]): BestStatus | undefined {
+  const [status] = useState(() => {
+    const history = loadHistory();
+    const latest = history.at(-1);
+    const isThisGame =
+      latest?.rounds === rounds.length &&
+      latest.points.every((points, i) => points === rounds[i].points);
+    return isThisGame ? bestStatus(history) : undefined;
+  });
+  return status;
+}
+
+/** The line under the total about the player's personal best for this many rounds. */
+function BestLine({
+  status,
+  rounds,
+  total,
+}: {
+  status: BestStatus;
+  rounds: number;
+  total: number;
+}) {
+  if (status.isNewBest) {
+    return (
+      <>
+        New personal best!{' '}
+        <span className="summary-best-previous">
+          Previous best {formatPoints(status.previousBest!)}
+        </span>
+      </>
+    );
+  }
+  if (status.previousBest !== undefined) {
+    return (
+      <>
+        Your best for {rounds} rounds: {formatPoints(status.previousBest)}
+      </>
+    );
+  }
+  return (
+    <>
+      Your first {rounds}-round game. Beat {formatPoints(total)} next time.
+    </>
+  );
+}
+
 export default function Summary() {
   const game = useGame();
   // No game in this tab, such as a link opened on its own: start from Home.
@@ -98,6 +150,7 @@ function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
   const total = totalPoints(rounds);
   const possible = rounds.length * MAX_POINTS;
   const done = elapsedMs >= endMs;
+  const best = useBestStatus(rounds);
 
   return (
     <main className="summary">
@@ -114,6 +167,14 @@ function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
             out of {formatPoints(possible)}
           </span>
         </p>
+        {best && (
+          <p
+            className={`summary-best summary-reveal${best.isNewBest ? ' summary-best-new' : ''}`}
+            style={revealAt(endMs)}
+          >
+            <BestLine status={best} rounds={rounds.length} total={total} />
+          </p>
+        )}
       </header>
 
       <section className="summary-body">

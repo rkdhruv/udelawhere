@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatPoints } from '../format';
+import { bestGames, clearHistory, loadHistory, recentGames } from '../history';
 import { ROUTES } from '../routes';
 import { MAX_POINTS, PERFECT_RADIUS_M, scoreForDistance } from '../scoring';
+import { roundEmoji } from '../share';
 import './Home.css';
 
 /**
@@ -15,6 +17,58 @@ const RINGS = [
   { meters: 200, radius: 74 },
   { meters: 500, radius: 98 },
 ].map((ring) => ({ ...ring, points: scoreForDistance(ring.meters) }));
+
+const roundsLabel = (rounds: number) => `${rounds} round${rounds === 1 ? '' : 's'}`;
+
+const formatDay = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+/** Best score per mode and the latest games, from this browser. Hidden until a game is finished. */
+function YourGames() {
+  const [history, setHistory] = useState(loadHistory);
+  if (history.length === 0) return null;
+
+  const clear = () => {
+    if (!window.confirm('Clear your best scores and recent games? This can’t be undone.')) return;
+    clearHistory();
+    setHistory([]);
+  };
+
+  return (
+    <section className="home-games" aria-labelledby="home-games-title">
+      <h2 id="home-games-title">Your games</h2>
+
+      <h3>Personal best</h3>
+      <ul className="home-bests">
+        {bestGames(history).map((game) => (
+          <li key={game.rounds}>
+            <span className="home-bests-mode">{roundsLabel(game.rounds)}</span>
+            <span className="home-bests-total">{formatPoints(game.total)}</span>
+            <span className="home-bests-possible">of {formatPoints(game.rounds * MAX_POINTS)}</span>
+          </li>
+        ))}
+      </ul>
+
+      <h3>Recent games</h3>
+      <ol className="home-recent">
+        {recentGames(history).map((game, i) => (
+          <li key={`${game.playedAt}-${i}`}>
+            <time dateTime={game.playedAt}>{formatDay(game.playedAt)}</time>
+            <span>{roundsLabel(game.rounds)}</span>
+            <span className="home-recent-total">{formatPoints(game.total)}</span>
+            <span className="home-recent-squares" aria-hidden="true">
+              {game.points.map(roundEmoji).join('')}
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <button type="button" className="home-clear" onClick={clear}>
+        Clear history
+      </button>
+    </section>
+  );
+}
 
 export default function Home() {
   const [bullseye, fifty, twoHundred] = RINGS;
@@ -69,6 +123,8 @@ export default function Home() {
           </Link>
         </div>
       </section>
+
+      <YourGames />
 
       <section className="home-steps" aria-labelledby="home-how-to-play">
         <h2 id="home-how-to-play">How to play</h2>

@@ -43,6 +43,32 @@
   font-size: 1.125rem;
 }
 
+/* Personal best, compared with this browser's earlier games of the same length. */
+.summary-best {
+  margin: 1rem 0 0;
+  color: var(--color-fog);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.summary-best-new {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.5rem;
+  padding: 0.375rem 1rem;
+  border-radius: 999px;
+  background: var(--color-pin-gold);
+  color: var(--color-night-navy);
+  font-size: 1.125rem;
+  font-weight: 850;
+}
+
+.summary-best-previous {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
 /* Per-round breakdown */
 
 .summary-body {
@@ -243,6 +269,13 @@
 
   .summary-total-points.summary-total-done {
     animation: summary-pop 450ms cubic-bezier(0.3, 1.5, 0.55, 1);
+  }
+
+  /* A new best lands with the total's pop, then pops itself. */
+  .summary-best-new.summary-reveal {
+    animation:
+      summary-rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay, 0ms) backwards,
+      summary-pop 450ms cubic-bezier(0.3, 1.5, 0.55, 1) calc(var(--delay, 0ms) + 450ms);
   }
 }
 
