@@ -17,15 +17,15 @@ dig through chat history later.
 | 2026-10-08 | The app is hosted on GitLab Pages and deploys on every push to `main`         | The `pages` job in `.gitlab-ci.yml`; no API keys needed                           |
 | 2026-10-14 | 360 viewer is Photo Sphere Viewer                                             | Drag, pinch, and scroll zoom; MIT; loads with the first panorama, not on Home     |
 | 2026-10-22 | Rounds per game: 3, 5, or 10 (default 5), picked before each game             | On the settings screen; capped at the location count; remembered                  |
-| 2026-10-22 | Backend is Supabase; the app stays static on GitLab Pages                     | Comparison and plan in `docs/backend.md` (#28)                                    |
+| 2026-10-22 | Backend is Supabase; the app stays static on GitLab Pages                     | Comparison and plan in `docs/backend.md` (#29)                                    |
 | 2026-10-22 | Sign-in is optional; signed-in players get a profile                          | Profile holds a display name and settings; guests play as before                  |
 | 2026-10-22 | Add a leaderboard, scored by Supabase, not the browser                        | Ranked separately for 3, 5, and 10 rounds; signed-in players only                 |
-| 2026-10-28 | Served photos get random names, not names of the spot                         | Given once by `npm run photos:locations` (#30)                                    |
-| 2026-10-29 | No shared folder for original photos                                          | Whoever takes a photo keeps the original and runs the pipeline (#17)              |
+| 2026-10-28 | Served photos get random names, not names of the spot                         | Given once by `npm run photos:locations` (#31)                                    |
+| 2026-10-29 | No shared folder for original photos                                          | Whoever takes a photo keeps the original and runs the pipeline (#18)              |
 
 ## Open
 
 - **Sign-in method**: UD email only, Google, or email magic links (see `docs/backend.md`).
-- **Game modes**: time limits (#24), playing by campus area (#22), movement between linked panoramas.
+- **Game modes**: time limits (#25), playing by campus area (#23), movement between linked panoramas.
 - **3D campus**: whether it's part of the project, GPL code, hero areas, scale, purchases and
   hosting (D1–D6 in [3d-campus-plan.md](3d-campus-plan.md)).

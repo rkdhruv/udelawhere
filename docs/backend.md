@@ -1,12 +1,12 @@
 # Backend
 
-Why UDelaWhere needs a backend, which one we picked, and how the pieces fit. Decided in #28.
+Why UDelaWhere needs a backend, which one we picked, and how the pieces fit. Decided in #29.
 
 ## Why a static site is no longer enough
 
 - **Leaderboard**: scores from every player have to be stored somewhere shared.
 - **Profiles**: a player's settings should follow them between devices.
-- **Fair play (#30)**: a static site has to ship every answer to the browser, where anyone can read
+- **Fair play (#31)**: a static site has to ship every answer to the browser, where anyone can read
   it in dev tools. That also makes any leaderboard meaningless, since a score can be faked.
 
 ## Options compared
@@ -34,8 +34,8 @@ row-level security, so the key alone can only do what the rules allow.
 
 - Signing in is optional. Guests play as they do today, with settings in `localStorage`.
 - Signed-in players get a row in `profiles`: a display name shown on the leaderboard, and their
-  settings in the same shape as `GameSettings` in `src/settings.ts`, so new settings (area #22, timer
-  #24) need no schema change.
+  settings in the same shape as `GameSettings` in `src/settings.ts`, so new settings (area #23, timer
+  #25) need no schema change.
 - On first sign-in, the settings already in `localStorage` are copied to the profile.
 - Only the display name is public. Emails stay in Supabase Auth and are never shown.
 
@@ -45,7 +45,7 @@ row-level security, so the key alone can only do what the rules allow.
 - Games of 3, 5, and 10 rounds are ranked separately, since their totals don't compare.
 - Only signed-in players appear; guests see the board but aren't on it.
 
-### Hiding answers (#30)
+### Hiding answers (#31)
 
 - Location coordinates move into a Supabase table that players can't read.
 - A server function starts each game and hands back photos only. Another scores each guess and only
