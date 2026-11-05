@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatPoints } from '../format';
 import { bestGames, clearHistory, loadHistory, perfectGames, recentGames } from '../history';
+import { LOCATIONS, photoUrl, previewUrl } from '../locations';
 import { ROUTES } from '../routes';
 import { MAX_POINTS, PERFECT_RADIUS_M, scoreForDistance } from '../scoring';
 import { roundEmoji } from '../share';
@@ -83,6 +84,28 @@ function YourGames() {
   );
 }
 
+/**
+ * A random campus photo panning slowly sideways under a blue wash, behind the hero (but not the
+ * target, which is plain blue). The photos are 360° panoramas, so two copies side by side loop
+ * without a seam.
+ */
+function HeroBackdrop() {
+  const [location] = useState(() => LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)]);
+  if (!location) return null;
+  return (
+    <div className="home-backdrop" aria-hidden="true">
+      <div
+        className="home-backdrop-pan"
+        // The full photo paints over the small preview once it loads; zoomed in, the preview alone
+        // is blurry.
+        style={{
+          backgroundImage: `url("${photoUrl(location)}"), url("${previewUrl(location)}")`,
+        }}
+      />
+    </div>
+  );
+}
+
 export default function Home() {
   const [bullseye, fifty, twoHundred] = RINGS;
   // Bumped on each hover of Play; re-keying the ripple remounts it, which restarts its animation.
@@ -91,6 +114,7 @@ export default function Home() {
   return (
     <main className="home">
       <section className="home-hero" aria-labelledby="home-title">
+        <HeroBackdrop />
         <h1 id="home-title" className="home-title">
           UDelaWhere
         </h1>
