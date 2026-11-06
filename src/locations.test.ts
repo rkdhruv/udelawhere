@@ -6,6 +6,7 @@ const location = {
   name: 'North Green, middle',
   lat: 39.68029,
   lng: -75.75237,
+  heading: 162.8,
   image: 'photos/north-green-mid.jpg',
 };
 

@@ -12,6 +12,7 @@ function location(overrides: Partial<Location> = {}): Location {
     name: 'North Green, middle',
     lat: 39.68029,
     lng: -75.75237,
+    heading: 162.8,
     image: `photos/${PHOTO}.jpg`,
     capturedAt: '2026-10-01T14:30:00-04:00',
     capturedBy: 'nathancblack',
@@ -90,6 +91,20 @@ describe('validateLocations', () => {
       expect(validateLocations([entry], photos()).errors).toEqual([
         '"north-green-mid": "lng" should be a number',
       ]);
+    });
+
+    it('accepts headings from 0 up to 360, or none', () => {
+      for (const heading of [0, 162.8, 359.9, null]) {
+        expect(validateLocations([location({ heading })], photos()).errors).toEqual([]);
+      }
+    });
+
+    it('rejects headings outside 0 up to 360', () => {
+      for (const heading of [-1, 360, 400, NaN]) {
+        expect(validateLocations([location({ heading })], photos()).errors).toEqual([
+          '"north-green-mid": "heading" should be degrees from 0 up to 360, or null',
+        ]);
+      }
     });
 
     it('reports unknown fields, which are usually typos', () => {
