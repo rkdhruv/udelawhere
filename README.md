@@ -55,8 +55,12 @@ npm run dev
 
 1. Copy the original photos into `photos/` (ignored by git), named after the spot in kebab-case,
    e.g. `memorial-hall-steps.jpg`. The file name becomes the location id.
-2. `npm run photos:locations` reads each photo's GPS and capture time into `data/locations.json`.
-   New photos are added with a placeholder name; fill in `name` and `capturedBy` by hand. Each
+2. `npm run photos:locations` reads each photo's GPS, capture time, and heading into
+   `data/locations.json`. The heading is the compass bearing of the photo's centre, which Orb
+   writes as `PoseHeadingDegrees`; the game's compass needs it, and shows none without it. A
+   heading already in the file is kept, so one entered by hand (see
+   [docs/photo-capture.md](docs/photo-capture.md)) is never overwritten. New
+   photos are added with a placeholder name; fill in `name` and `capturedBy` by hand. Each
    also gets a random `image` name, such as `photos/3f9c0a1b2d4e5f60.jpg`, so the file a player
    downloads doesn't give the spot away; it keeps that name from then on. It warns about photos
    without GPS and never overwrites names, notes, or indoor coordinates.

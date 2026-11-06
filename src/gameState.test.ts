@@ -16,6 +16,7 @@ const spot = (n: number): CampusLocation => ({
   name: `Spot ${n}`,
   lat: 39.68 + n / 1000,
   lng: -75.75,
+  heading: null,
   image: `photos/spot-${n}.jpg`,
 });
 
