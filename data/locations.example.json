@@ -9,6 +9,8 @@
     "capturedAt": "2026-10-01T14:30:00-04:00",
     "capturedBy": "your-github-username",
     "indoor": false,
-    "notes": "Example entry only. Coordinates are approximate, not from real photo metadata."
+    "notes": "Example entry only. Coordinates are approximate, not from real photo metadata.",
+    "expectedScore": null,
+    "plays": 0
   }
 ]

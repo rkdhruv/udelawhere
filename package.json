@@ -13,6 +13,7 @@
     "test": "vitest run",
     "photos:locations": "node scripts/extract-locations.ts",
     "photos:web": "node scripts/build-web-photos.ts",
+    "playtests": "node scripts/apply-playtests.ts",
     "validate": "node scripts/validate-locations.ts",
     "mirror": "node scripts/mirror-to-gitlab.ts",
     "format": "prettier --write .",

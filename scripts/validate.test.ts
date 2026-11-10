@@ -18,6 +18,8 @@ function location(overrides: Partial<Location> = {}): Location {
     capturedBy: 'nathancblack',
     indoor: false,
     notes: '',
+    expectedScore: null,
+    plays: 0,
     ...overrides,
   };
 }
@@ -119,6 +121,31 @@ describe('validateLocations', () => {
       expect(validateLocations([entry], photos()).errors).toContain(
         'entry 0: "id" should be a string',
       );
+    });
+  });
+
+  describe('expected scores', () => {
+    it('accepts a score with plays, or neither', () => {
+      const scored = location({ expectedScore: 3120, plays: 6 });
+      expect(validateLocations([scored], photos()).errors).toEqual([]);
+      expect(validateLocations([location()], photos()).errors).toEqual([]);
+    });
+
+    it('requires whole points in range and a whole number of plays', () => {
+      const entry = location({ expectedScore: 5001, plays: 1.5 });
+      expect(validateLocations([entry], photos()).errors).toEqual([
+        '"north-green-mid": "expectedScore" should be whole points from 0 to 5000, or null',
+        '"north-green-mid": "plays" should be a whole number, 0 or more',
+      ]);
+    });
+
+    it('requires the score and plays to agree', () => {
+      expect(validateLocations([location({ expectedScore: 2000 })], photos()).errors).toEqual([
+        '"north-green-mid": "expectedScore" should be null with no plays; run npm run playtests',
+      ]);
+      expect(validateLocations([location({ plays: 4 })], photos()).errors).toEqual([
+        '"north-green-mid": "expectedScore" is missing for the plays recorded; run npm run playtests',
+      ]);
     });
   });
 
