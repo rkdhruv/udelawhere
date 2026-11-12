@@ -50,6 +50,16 @@
   opacity: 0.72;
 }
 
+/* The account bar sits at the top of the hero, over the photo, and spaces the title itself. */
+.home-hero:has(> .account-bar) {
+  padding-top: 0.75rem;
+}
+
+.home-hero > .account-bar {
+  min-height: 3.5rem;
+  padding: 0 0 1rem;
+}
+
 .home-title {
   margin: 0;
   font-size: clamp(3rem, 13vw, 6rem);
