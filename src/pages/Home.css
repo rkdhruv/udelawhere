@@ -349,6 +349,32 @@
   text-wrap: pretty;
 }
 
+/* Links to the full How to play page and About, under the short version. */
+.home-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(255 255 255 / 0.25);
+}
+
+.home-more a {
+  color: var(--color-white);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.home-more a:hover {
+  color: var(--color-pin-gold);
+}
+
+.home-more a:focus-visible {
+  outline: 3px solid var(--color-white);
+  outline-offset: 3px;
+  border-radius: 0.125rem;
+}
+
 /* One entrance: the pin drops onto the target and a ripple spreads from where it lands. */
 @media (prefers-reduced-motion: no-preference) {
   .home-play {

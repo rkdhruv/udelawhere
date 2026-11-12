@@ -184,6 +184,10 @@ export default function Home() {
             </p>
           </li>
         </ol>
+        <nav className="home-more" aria-label="More">
+          <Link to={ROUTES.howToPlay}>Full rules and scoring</Link>
+          <Link to={ROUTES.about}>About UDelaWhere</Link>
+        </nav>
       </section>
     </main>
   );

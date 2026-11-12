@@ -7,6 +7,8 @@ export default function NotFound() {
       <h1>Page not found</h1>
       <nav className="page-nav">
         <Link to={ROUTES.home}>Home</Link>
+        <Link to={ROUTES.howToPlay}>How to play</Link>
+        <Link to={ROUTES.about}>About</Link>
       </nav>
     </main>
   );

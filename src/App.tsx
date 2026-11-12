@@ -1,7 +1,9 @@
 import { Route, Routes } from 'react-router';
 import { ROUTES } from './routes';
+import About from './pages/About';
 import Game from './pages/Game';
 import Home from './pages/Home';
+import HowToPlay from './pages/HowToPlay';
 import NotFound from './pages/NotFound';
 import RoundResult from './pages/RoundResult';
 import Settings from './pages/Settings';
@@ -15,6 +17,8 @@ export default function App() {
       <Route path={ROUTES.game} element={<Game />} />
       <Route path={ROUTES.roundResult} element={<RoundResult />} />
       <Route path={ROUTES.summary} element={<Summary />} />
+      <Route path={ROUTES.howToPlay} element={<HowToPlay />} />
+      <Route path={ROUTES.about} element={<About />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

@@ -5,4 +5,6 @@ export const ROUTES = {
   game: '/game',
   roundResult: '/result',
   summary: '/summary',
+  howToPlay: '/how-to-play',
+  about: '/about',
 } as const;
