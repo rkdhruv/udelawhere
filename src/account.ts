@@ -80,19 +80,19 @@ export function signInProblem(error: unknown): string | undefined {
   return "Couldn't sign in with Google. Try again.";
 }
 
-function storageKeys(): string[] {
+/** Whether there's a sign-in here to pick up. False where there's no page, such as in tests. */
+function signInHere(): boolean {
+  // Storage can also be unavailable (private browsing, blocked cookies); then it's a guest.
   try {
-    return Object.keys(localStorage);
+    return hasSignInToPickUp(Object.keys(localStorage), window.location.href);
   } catch {
-    return [];
+    return false;
   }
 }
 
 function initialAccount(): Account {
   if (!SUPABASE_URL || !SUPABASE_KEY) return { status: 'unavailable' };
-  return hasSignInToPickUp(storageKeys(), window.location.href)
-    ? { status: 'loading' }
-    : { status: 'guest' };
+  return signInHere() ? { status: 'loading' } : { status: 'guest' };
 }
 
 let account: Account = initialAccount();
