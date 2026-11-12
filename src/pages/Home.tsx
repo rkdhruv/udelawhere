@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import AccountBar from '../components/AccountBar';
 import { formatPoints } from '../format';
 import { ROUTES } from '../routes';
 import { MAX_POINTS, PERFECT_RADIUS_M, scoreForDistance } from '../scoring';
@@ -23,6 +24,7 @@ export default function Home() {
 
   return (
     <main className="home">
+      <AccountBar />
       <section className="home-hero" aria-labelledby="home-title">
         <h1 id="home-title" className="home-title">
           UDelaWhere

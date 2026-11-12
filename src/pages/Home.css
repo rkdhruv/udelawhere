@@ -13,6 +13,11 @@
   padding: 3rem 1.25rem 4rem;
 }
 
+/* The account bar already spaces the hero from the top. */
+.account-bar + .home-hero {
+  padding-top: 1rem;
+}
+
 .home-title {
   margin: 0;
   font-size: clamp(3rem, 13vw, 6rem);
