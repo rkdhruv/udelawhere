@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import AccountBar from '../components/AccountBar';
 import { formatPoints } from '../format';
 import { bestGames, clearHistory, loadHistory, perfectGames, recentGames } from '../history';
 import { LOCATIONS, photoUrl, previewUrl } from '../locations';
@@ -115,6 +116,7 @@ export default function Home() {
     <main className="home">
       <section className="home-hero" aria-labelledby="home-title">
         <HeroBackdrop />
+        <AccountBar />
         <h1 id="home-title" className="home-title">
           UDelaWhere
         </h1>
