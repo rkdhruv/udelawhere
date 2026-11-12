@@ -36,14 +36,6 @@ export type Account =
 
 type SignedIn = Extract<Account, { status: 'signed-in' }>;
 
-/**
- * Whether localStorage holds a session, or a sign-in under way, for supabase-js to pick up. Without
- * one the player is a guest, which is known at once, without downloading supabase-js.
- */
-export function hasStoredAuth(keys: readonly string[], storageKey = AUTH_STORAGE_KEY): boolean {
-  return keys.some((key) => key === storageKey || key.startsWith(`${storageKey}-`));
-}
-
 /** Query and hash parameters Supabase adds when it sends the player back from Google. */
 const AUTH_PARAMS = ['code', 'sb_flow_id', 'error', 'error_code', 'error_description'];
 
@@ -65,6 +57,22 @@ export function withoutAuthParams(href: string): string | null {
   return url.href;
 }
 
+/**
+ * Whether there's a sign-in for supabase-js to pick up: a saved session, or a player Google just
+ * sent back (supabase-js kept a code verifier, and the URL has the code or an error). Otherwise the
+ * player is a guest, which is known at once, without downloading supabase-js. A verifier left over
+ * from a sign-in that was abandoned doesn't count, or it would load supabase-js on every visit.
+ */
+export function hasSignInToPickUp(
+  keys: readonly string[],
+  href: string,
+  storageKey = AUTH_STORAGE_KEY,
+): boolean {
+  if (keys.includes(storageKey)) return true;
+  const signingIn = keys.some((key) => key.startsWith(`${storageKey}-`));
+  return signingIn && withoutAuthParams(href) !== null;
+}
+
 /** What to tell the player after a sign-in that didn't work. Nothing if they chose to cancel. */
 export function signInProblem(error: unknown): string | undefined {
   const details = (error as { details?: { error?: unknown } } | null)?.details;
@@ -82,7 +90,9 @@ function storageKeys(): string[] {
 
 function initialAccount(): Account {
   if (!SUPABASE_URL || !SUPABASE_KEY) return { status: 'unavailable' };
-  return hasStoredAuth(storageKeys()) ? { status: 'loading' } : { status: 'guest' };
+  return hasSignInToPickUp(storageKeys(), window.location.href)
+    ? { status: 'loading' }
+    : { status: 'guest' };
 }
 
 let account: Account = initialAccount();

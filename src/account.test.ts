@@ -1,19 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { AUTH_STORAGE_KEY, hasStoredAuth, signInProblem, withoutAuthParams } from './account';
+import { AUTH_STORAGE_KEY, hasSignInToPickUp, signInProblem, withoutAuthParams } from './account';
 
-describe('hasStoredAuth', () => {
+describe('hasSignInToPickUp', () => {
+  const HOME = 'https://pages.eecis.udel.edu/udelawhere-0f486a/';
+  const VERIFIER = `${AUTH_STORAGE_KEY}-code-verifier`;
+
   it('finds a saved session', () => {
-    expect(hasStoredAuth(['udelawhere-settings', AUTH_STORAGE_KEY])).toBe(true);
+    expect(hasSignInToPickUp(['udelawhere-settings', AUTH_STORAGE_KEY], HOME)).toBe(true);
   });
 
-  it('finds a sign-in under way, whose code verifier is kept under the same prefix', () => {
-    expect(hasStoredAuth([`${AUTH_STORAGE_KEY}-code-verifier`])).toBe(true);
+  it('finds a player Google just sent back, with a code or an error', () => {
+    expect(hasSignInToPickUp([VERIFIER], `${HOME}?code=abc`)).toBe(true);
+    expect(hasSignInToPickUp([VERIFIER], `${HOME}?error=access_denied`)).toBe(true);
+  });
+
+  it('ignores a verifier left over from an abandoned sign-in', () => {
+    expect(hasSignInToPickUp([VERIFIER], HOME)).toBe(false);
   });
 
   it("is false for a guest, whose storage holds only the game's own keys", () => {
-    expect(hasStoredAuth([])).toBe(false);
-    expect(hasStoredAuth(['udelawhere-settings', 'udelawhere-game'])).toBe(false);
-    expect(hasStoredAuth([`${AUTH_STORAGE_KEY}x`])).toBe(false);
+    expect(hasSignInToPickUp([], `${HOME}?code=abc`)).toBe(false);
+    expect(hasSignInToPickUp(['udelawhere-settings', 'udelawhere-game'], HOME)).toBe(false);
+    expect(hasSignInToPickUp([`${AUTH_STORAGE_KEY}x`], `${HOME}?code=abc`)).toBe(false);
   });
 });
 
