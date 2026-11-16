@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import type { Viewer } from '@photo-sphere-viewer/core';
 import '@photo-sphere-viewer/core/index.css';
 import type { PhotoTiles } from '../locations';
@@ -18,14 +18,28 @@ interface PanoramaViewerProps {
    */
   tiles?: PhotoTiles;
   className?: string;
+  /**
+   * Called with the viewer once it is created, for controls drawn outside it such as a compass,
+   * and with undefined before it is destroyed. A yaw of 0 is the photo's centre, and yaw grows to
+   * the right.
+   */
+  onViewerChange?: (viewer: Viewer | undefined) => void;
 }
 
 /**
  * A 360 photo the player can look around in: drag to turn, scroll or pinch to zoom. Shows a
  * progress ring while the photo (or its preview) downloads.
  */
-export default function PanoramaViewer({ src, preview, tiles, className }: PanoramaViewerProps) {
+export default function PanoramaViewer({
+  src,
+  preview,
+  tiles,
+  className,
+  onViewerChange,
+}: PanoramaViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  // An effect event, so a new callback each render doesn't recreate the viewer.
+  const viewerChanged = useEffectEvent((viewer: Viewer | undefined) => onViewerChange?.(viewer));
 
   useEffect(() => {
     let viewer: Viewer | undefined;
@@ -66,6 +80,7 @@ export default function PanoramaViewer({ src, preview, tiles, className }: Panor
         // Open fully zoomed out, so the player sees as much of the spot as possible.
         defaultZoomLvl: 0,
       });
+      viewerChanged(viewer);
       // Set here rather than in the options above so the promise can be caught. The viewer
       // already shows and logs a failed load; leaving mid-download also rejects, because three.js
       // reports the cancelled download as a network error rather than an abort.
@@ -88,6 +103,7 @@ export default function PanoramaViewer({ src, preview, tiles, className }: Panor
     return () => {
       unmounted = true;
       download.abort();
+      if (viewer) viewerChanged(undefined);
       viewer?.destroy();
       if (fullUrl) URL.revokeObjectURL(fullUrl);
     };

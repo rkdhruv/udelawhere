@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import type { Viewer } from '@photo-sphere-viewer/core';
+import Compass from '../components/Compass';
 import GuessMap from '../components/GuessMap';
 import PanoramaViewer from '../components/PanoramaViewer';
 import { formatPoints } from '../format';
@@ -33,6 +35,9 @@ export default function Game() {
   };
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
+  // The panorama's viewer, which the compass follows and turns.
+  const [viewer, setViewer] = useState<Viewer>();
+
   const location = game && currentLocation(game);
   if (!game || !location) return <main className="game" />;
 
@@ -43,20 +48,26 @@ export default function Game() {
         preview={previewUrl(location)}
         tiles={photoTiles(location)}
         className="game-panorama"
+        onViewerChange={setViewer}
       />
 
-      <dl className="game-hud">
-        <div>
-          <dt>Round</dt>
-          <dd>
-            {game.rounds.length + 1} / {game.locations.length}
-          </dd>
-        </div>
-        <div>
-          <dt>Score</dt>
-          <dd>{formatPoints(totalPoints(game.rounds))}</dd>
-        </div>
-      </dl>
+      <div className="game-top">
+        <dl className="game-hud">
+          <div>
+            <dt>Round</dt>
+            <dd>
+              {game.rounds.length + 1} / {game.locations.length}
+            </dd>
+          </div>
+          <div>
+            <dt>Score</dt>
+            <dd>{formatPoints(totalPoints(game.rounds))}</dd>
+          </div>
+        </dl>
+        {location.heading !== null && (
+          <Compass viewer={viewer} heading={location.heading} className="game-compass" />
+        )}
+      </div>
 
       <section
         className={mapOpen ? 'game-map game-map-open' : 'game-map'}

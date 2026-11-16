@@ -3,6 +3,8 @@
   color: var(--color-white);
   background: var(--color-sign-blue);
   min-height: 100vh;
+  /* Confetti flies past the sides; clip it rather than letting it scroll the page sideways. */
+  overflow-x: clip;
 }
 
 /* Hero: the total as the headline, ruled off like Home's. */
@@ -23,6 +25,7 @@
 }
 
 .summary-total {
+  position: relative;
   margin: 0.5rem 0 0;
   display: flex;
   flex-direction: column;
@@ -41,6 +44,32 @@
 .summary-total-possible {
   margin-top: 0.5rem;
   font-size: 1.125rem;
+}
+
+/* Personal best, compared with this browser's earlier games of the same length. */
+.summary-best {
+  margin: 1rem 0 0;
+  color: var(--color-fog);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.summary-best-new {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.5rem;
+  padding: 0.375rem 1rem;
+  border-radius: 999px;
+  background: var(--color-pin-gold);
+  color: var(--color-night-navy);
+  font-size: 1.125rem;
+  font-weight: 850;
+}
+
+.summary-best-previous {
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 /* Per-round breakdown */
@@ -241,8 +270,39 @@
     animation: summary-rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay, 0ms) backwards;
   }
 
-  .summary-total-points.summary-total-done {
+  /* Skipped: everything still waiting to rise in shows at once. */
+  .summary-skipped .summary-reveal {
+    animation: none;
+  }
+
+  /* These play when the total lands, skipped or not, so they outrank the rule above. */
+  .summary .summary-total-points.summary-total-done {
     animation: summary-pop 450ms cubic-bezier(0.3, 1.5, 0.55, 1);
+  }
+
+  .summary .summary-best.summary-best-cheer {
+    animation: summary-cheer 800ms cubic-bezier(0.3, 1.5, 0.55, 1) 150ms backwards;
+  }
+}
+
+/* A new best: the total glows gold while the confetti flies. */
+.summary-total-best {
+  text-shadow:
+    0 0 1.5rem rgb(255 210 0 / 0.55),
+    0 0 0.25rem rgb(255 210 0 / 0.4);
+}
+
+@keyframes summary-cheer {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-6deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.2) rotate(3deg);
+  }
+  70% {
+    transform: scale(0.95) rotate(-1deg);
   }
 }
 

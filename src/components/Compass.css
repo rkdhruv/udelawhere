@@ -1,0 +1,101 @@
+/*
+ * A strip of compass points that slides as the player turns, under a gold notch marking the way
+ * they face, with that bearing in degrees below. Each degree of the strip is --deg wide, so the
+ * tape shows 150° at its 15rem width.
+ */
+
+.compass {
+  --deg: 0.1rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 15rem;
+  padding: 0 0 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: rgb(10 34 64 / 0.85);
+  color: var(--color-white);
+  font-family: var(--font-sign);
+  cursor: pointer;
+}
+
+.compass:hover {
+  background: rgb(10 34 64 / 0.95);
+}
+
+.compass:focus-visible {
+  outline: 3px solid var(--color-pin-gold);
+  outline-offset: 2px;
+}
+
+/* The notch: a gold triangle at the top centre, pointing down at the bearing faced. */
+.compass::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  border: 0.375rem solid transparent;
+  border-top-color: var(--color-pin-gold);
+  transform: translateX(-50%);
+}
+
+.compass-tape {
+  position: relative;
+  align-self: stretch;
+  height: 2rem;
+  overflow: hidden;
+  /* Fade the marks out toward the ends. */
+  mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+}
+
+/* Degree 0 of the strip sits at the tape's centre, then the strip slides left by the bearing. */
+.compass-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(calc(var(--bearing) * var(--deg) * -1));
+}
+
+.compass-tick,
+.compass-point {
+  position: absolute;
+  left: calc(var(--at) * var(--deg));
+}
+
+.compass-tick {
+  bottom: 0.375rem;
+  width: 2px;
+  height: 0.5rem;
+  margin-left: -1px;
+  background: rgb(255 255 255 / 0.45);
+}
+
+.compass-point {
+  bottom: 0.25rem;
+  font-size: 1.125rem;
+  font-weight: 850;
+  line-height: 1;
+  transform: translateX(-50%);
+}
+
+/* NE, SE, SW and NW: smaller than the cardinal points, so N, E, S and W stand out. */
+.compass-between {
+  bottom: 0.375rem;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.compass-north {
+  color: var(--color-pin-gold);
+}
+
+.compass-readout {
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
