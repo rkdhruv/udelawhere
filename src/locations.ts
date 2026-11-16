@@ -11,6 +11,11 @@ export interface CampusLocation {
   name: string;
   lat: number;
   lng: number;
+  /**
+   * Compass bearing of the photo's centre, in degrees clockwise from true north, or null if
+   * unknown. Bearings grow to the right across the photo, as the viewer's yaw does.
+   */
+  heading: number | null;
   /** Photo path relative to the app root, such as `photos/north-green-mid.jpg`. */
   image: string;
 }

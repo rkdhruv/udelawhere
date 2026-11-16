@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatPoints } from '../format';
+import { bestGames, clearHistory, loadHistory, perfectGames, recentGames } from '../history';
+import { LOCATIONS, photoUrl, previewUrl } from '../locations';
 import { ROUTES } from '../routes';
 import { MAX_POINTS, PERFECT_RADIUS_M, scoreForDistance } from '../scoring';
+import { roundEmoji } from '../share';
 import './Home.css';
 
 /**
@@ -16,6 +19,93 @@ const RINGS = [
   { meters: 500, radius: 98 },
 ].map((ring) => ({ ...ring, points: scoreForDistance(ring.meters) }));
 
+const roundsLabel = (rounds: number) => `${rounds} round${rounds === 1 ? '' : 's'}`;
+
+const formatDay = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+/** How many perfect games (every round full points) the player has had in a mode. */
+function PerfectCount({ count }: { count: number }) {
+  return (
+    <span
+      className={count > 0 ? 'home-bests-perfect home-bests-perfect-some' : 'home-bests-perfect'}
+    >
+      <span aria-hidden="true">★ </span>
+      {count} perfect {count === 1 ? 'game' : 'games'}
+    </span>
+  );
+}
+
+/** Best score per mode and the latest games, from this browser. Hidden until a game is finished. */
+function YourGames() {
+  const [history, setHistory] = useState(loadHistory);
+  if (history.length === 0) return null;
+
+  const clear = () => {
+    if (!window.confirm('Clear your best scores and recent games? This can’t be undone.')) return;
+    clearHistory();
+    setHistory([]);
+  };
+
+  return (
+    <section className="home-games" aria-labelledby="home-games-title">
+      <h2 id="home-games-title">Your games</h2>
+
+      <h3>Personal best</h3>
+      <ul className="home-bests">
+        {bestGames(history).map((game) => (
+          <li key={game.rounds}>
+            <span className="home-bests-mode">{roundsLabel(game.rounds)}</span>
+            <span className="home-bests-total">{formatPoints(game.total)}</span>
+            <span className="home-bests-possible">of {formatPoints(game.rounds * MAX_POINTS)}</span>
+            <PerfectCount count={perfectGames(history, game.rounds)} />
+          </li>
+        ))}
+      </ul>
+
+      <h3>Recent games</h3>
+      <ol className="home-recent">
+        {recentGames(history).map((game, i) => (
+          <li key={`${game.playedAt}-${i}`}>
+            <time dateTime={game.playedAt}>{formatDay(game.playedAt)}</time>
+            <span>{roundsLabel(game.rounds)}</span>
+            <span className="home-recent-total">{formatPoints(game.total)}</span>
+            <span className="home-recent-squares" aria-hidden="true">
+              {game.points.map(roundEmoji).join('')}
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <button type="button" className="home-clear" onClick={clear}>
+        Clear history
+      </button>
+    </section>
+  );
+}
+
+/**
+ * A random campus photo panning slowly sideways under a blue wash, behind the hero (but not the
+ * target, which is plain blue). The photos are 360° panoramas, so two copies side by side loop
+ * without a seam.
+ */
+function HeroBackdrop() {
+  const [location] = useState(() => LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)]);
+  if (!location) return null;
+  return (
+    <div className="home-backdrop" aria-hidden="true">
+      <div
+        className="home-backdrop-pan"
+        // The full photo paints over the small preview once it loads; zoomed in, the preview alone
+        // is blurry.
+        style={{
+          backgroundImage: `url("${photoUrl(location)}"), url("${previewUrl(location)}")`,
+        }}
+      />
+    </div>
+  );
+}
+
 export default function Home() {
   const [bullseye, fifty, twoHundred] = RINGS;
   // Bumped on each hover of Play; re-keying the ripple remounts it, which restarts its animation.
@@ -24,6 +114,7 @@ export default function Home() {
   return (
     <main className="home">
       <section className="home-hero" aria-labelledby="home-title">
+        <HeroBackdrop />
         <h1 id="home-title" className="home-title">
           UDelaWhere
         </h1>
@@ -69,6 +160,8 @@ export default function Home() {
           </Link>
         </div>
       </section>
+
+      <YourGames />
 
       <section className="home-steps" aria-labelledby="home-how-to-play">
         <h2 id="home-how-to-play">How to play</h2>

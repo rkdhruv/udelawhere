@@ -7,6 +7,11 @@ export interface Location {
   name: string;
   lat: number;
   lng: number;
+  /**
+   * Compass bearing of the photo's centre, in degrees clockwise from true north. Bearings grow to
+   * the right across the photo. Null if unknown; the game then shows no compass for the spot.
+   */
+  heading: number | null;
   /** Web image path relative to the app root; the file lives in public/. */
   image: string;
   capturedAt: string | null;
@@ -17,6 +22,7 @@ export interface Location {
 
 export interface PhotoMetadata {
   gps: { lat: number; lng: number } | null;
+  heading: number | null;
   capturedAt: string | null;
 }
 
@@ -77,12 +83,36 @@ export function exifDateToIso(date: unknown, offset: unknown): string | null {
   return `${match[1]}-${match[2]}-${match[3]}T${match[4]}${zone}`;
 }
 
-/** Reads GPS position and capture time from a photo's EXIF. Missing values come back as null. */
+/**
+ * The bearing of a 360 photo's centre from its XMP `GPano:PoseHeadingDegrees`, which Orb and other
+ * 360 cameras write. Orb also puts it in EXIF `GPSImgDirection`, with `GPSImgDirectionRef` saying
+ * whether it is from true north (`T`) or magnetic north (`M`, when the phone had no location
+ * access). Magnetic bearings are about 11° off on campus, so they count as no heading.
+ */
+export function headingFromTags(tags: Record<string, unknown> | undefined): number | null {
+  const heading = tags?.PoseHeadingDegrees;
+  if (typeof heading !== 'number' || !Number.isFinite(heading)) return null;
+  if (tags?.GPSImgDirectionRef === 'M') return null;
+  return Math.round((((heading % 360) + 360) % 360) * 10) / 10;
+}
+
+/** The smaller angle between two bearings, in degrees: 0.2 for 359.9 and 0.1. */
+function angleBetween(a: number, b: number): number {
+  const difference = Math.abs(a - b) % 360;
+  return Math.min(difference, 360 - difference);
+}
+
+/**
+ * Reads GPS position, heading, and capture time from a photo's EXIF and XMP. Missing values come
+ * back as null.
+ */
 export async function readPhotoMetadata(file: string): Promise<PhotoMetadata> {
   const position = await exifr.gps(file).catch(() => undefined);
   const tags = await exifr
     .parse(file, { pick: ['DateTimeOriginal', 'OffsetTimeOriginal'], reviveValues: false })
     .catch(() => undefined);
+  // `pick` skips XMP, so the heading needs a full read.
+  const panorama = await exifr.parse(file, { xmp: true }).catch(() => undefined);
 
   const lat = position?.latitude;
   const lng = position?.longitude;
@@ -96,6 +126,7 @@ export async function readPhotoMetadata(file: string): Promise<PhotoMetadata> {
 
   return {
     gps: hasFix ? { lat: roundCoordinate(lat), lng: roundCoordinate(lng) } : null,
+    heading: headingFromTags(panorama),
     capturedAt: exifDateToIso(tags?.DateTimeOriginal, tags?.OffsetTimeOriginal),
   };
 }
@@ -106,8 +137,9 @@ export function isOnCampus({ lat, lng }: { lat: number; lng: number }): boolean 
 }
 
 /**
- * Updates the existing locations with what the photos say. GPS wins for outdoor photos; names,
- * notes, capturedBy, the indoor flag, and indoor coordinates are hand-entered and never touched.
+ * Updates the existing locations with what the photos say. GPS wins for outdoor photos, and a
+ * photo's heading fills in a missing one; names, notes, capturedBy, the indoor flag, indoor
+ * coordinates, and headings already in the file are hand-entered and never touched.
  * Entries whose photo isn't present are kept, since not everyone has every photo locally. New
  * locations, and any whose image doesn't have a random name yet, get one from `newImage`.
  */
@@ -141,6 +173,18 @@ export function mergeLocations(
     const image = IMAGE_PATH.test(location.image) ? location.image : newImage();
     const updated = { ...location, image };
     if (photo.capturedAt) updated.capturedAt = photo.capturedAt;
+    // A heading already in the file stays, since it may have been entered by hand; the photo's only
+    // fills in a missing one. Entries written before headings existed have no field at all.
+    const kept = location.heading ?? null;
+    updated.heading = kept ?? photo.heading;
+    if (updated.heading === null) {
+      warnings.push(`${photo.file}: no true-north heading; the game shows no compass there`);
+    } else if (kept !== null && photo.heading !== null && angleBetween(kept, photo.heading) > 0.1) {
+      warnings.push(
+        `${photo.file}: the photo's heading is ${photo.heading}°, but data/locations.json keeps ` +
+          `${kept}°; set it to null to take the photo's`,
+      );
+    }
     if (!photo.gps) {
       warnings.push(`${photo.file}: no GPS data; keeping the hand-entered coordinates`);
     } else if (!location.indoor) {
@@ -167,6 +211,7 @@ export function mergeLocations(
       name: nameFromId(photo.id),
       lat: photo.gps.lat,
       lng: photo.gps.lng,
+      heading: photo.heading,
       image: newImage(),
       capturedAt: photo.capturedAt,
       capturedBy: null,

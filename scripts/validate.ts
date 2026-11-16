@@ -25,6 +25,10 @@ const FIELDS: Record<keyof Location, [check: (value: unknown) => boolean, type: 
   name: [(value) => isString(value) && value.trim() !== '', 'a non-empty string'],
   lat: [isNumber, 'a number'],
   lng: [isNumber, 'a number'],
+  heading: [
+    (value) => value === null || (isNumber(value) && value >= 0 && value < 360),
+    'degrees from 0 up to 360, or null',
+  ],
   image: [isString, 'a string'],
   capturedAt: [
     (value) => value === null || (isString(value) && !Number.isNaN(Date.parse(value))),
