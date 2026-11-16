@@ -82,19 +82,19 @@ spots.
 
 ## Deployment
 
-The game is live at https://pages.eecis.udel.edu/udelawhere-0f486a/.
-
-Every push to `main` builds the app and publishes it to GitLab Pages, through the `pages` job in
-`.gitlab-ci.yml`.
+The game is live at https://rkdhruv.github.io/udelawhere/. Every push to `main` builds the app
+and publishes it to GitHub Pages, through `.github/workflows/pages.yml`, so the link always shows
+the current `main`. Use it for demos.
 
 The team works on GitHub. The class GitLab project is a copy of it, code and issues, updated every
-day at 9:30 am by the `mirror` job; see [docs/mirror.md](docs/mirror.md). Pushes to `main` reach
-GitLab Pages through it, so a merge on GitHub goes live the next morning, or sooner if someone runs
-the schedule by hand.
+day at 9:30 am by the `mirror` job; see [docs/mirror.md](docs/mirror.md). Its pushes to `main` also
+publish to GitLab Pages, at https://pages.eecis.udel.edu/udelawhere-0f486a/, through the `pages`
+job in `.gitlab-ci.yml`. That copy is up to a day behind and goes down whenever GitLab does.
 
-The app is served from a subpath there, so build asset and photo URLs from
-`import.meta.env.BASE_URL` rather than hardcoding a leading `/`. The app needs no API keys; if one
-is ever added, store it under Settings > CI/CD > Variables instead of committing it.
+Both serve the app from a subpath, so build asset and photo URLs from `import.meta.env.BASE_URL`
+rather than hardcoding a leading `/`. The app needs no API keys; if one is ever added, store it as
+a secret in both GitHub (Settings > Secrets and variables > Actions) and GitLab (Settings > CI/CD >
+Variables) instead of committing it.
 
 ## Layout
 

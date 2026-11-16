@@ -1,0 +1,52 @@
+# Publishes main to GitHub Pages on every push, so there's always a link to what main looks like
+# that works off campus and when GitLab is down. GitLab Pages still gets a copy through the mirror.
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a deploy in progress finish, but skip any queued behind it that a newer push replaced.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - id: pages
+        uses: actions/configure-pages@v5
+      # Pages serves the project from /<repo>/. Vite expects the base to end in a slash.
+      - run: npm run build -- --base "${BASE_PATH%/}/"
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      # Pages answers unknown paths with 404.html; serving the app there lets the router handle
+      # deep links such as /summary.
+      - run: cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
