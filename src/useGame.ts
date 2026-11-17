@@ -4,6 +4,7 @@ import { recordFinishedGame } from './history';
 import { LOCATIONS } from './locations';
 import type { LatLng } from './scoring';
 import { loadSettings, type GameSettings } from './settings';
+import { recordPlaytestGuess } from './usePlaytest';
 
 /**
  * The game lives outside React so every screen reads the same one, and in sessionStorage so a
@@ -58,11 +59,16 @@ export function resumeOrStartGame() {
   if (!game || isFinished(game)) startGame(loadSettings());
 }
 
-/** Records the player's guess for the current round, and remembers the game once it's over. */
+/**
+ * Records the player's guess for the current round, remembers the game once it's over, and adds the
+ * round to the playtest if one is on.
+ */
 export function submitGuess(guess: LatLng) {
   if (!game) return;
   const next = recordGuess(game, guess);
+  const played = next.rounds.length > game.rounds.length;
   // Only on the guess that finishes the game, so a refresh of the summary never saves it twice.
-  if (isFinished(next) && next.rounds.length > game.rounds.length) recordFinishedGame(next);
+  if (isFinished(next) && played) recordFinishedGame(next);
+  if (played) recordPlaytestGuess(next.rounds[next.rounds.length - 1]);
   update(next);
 }

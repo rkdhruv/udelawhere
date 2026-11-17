@@ -9,7 +9,9 @@
     "capturedAt": "2026-10-27T10:11:10-04:00",
     "capturedBy": null,
     "indoor": false,
-    "notes": ""
+    "notes": "",
+    "expectedScore": null,
+    "plays": 0
   },
   {
     "id": "gilbert-and-redding",
@@ -21,7 +23,9 @@
     "capturedAt": "2026-10-27T10:37:37-04:00",
     "capturedBy": null,
     "indoor": false,
-    "notes": ""
+    "notes": "",
+    "expectedScore": null,
+    "plays": 0
   },
   {
     "id": "harrington-pond",
@@ -33,7 +37,9 @@
     "capturedAt": "2026-10-27T10:44:58-04:00",
     "capturedBy": null,
     "indoor": false,
-    "notes": ""
+    "notes": "",
+    "expectedScore": null,
+    "plays": 0
   },
   {
     "id": "harrington-turf",
@@ -45,7 +51,9 @@
     "capturedAt": "2026-10-27T10:30:56-04:00",
     "capturedBy": null,
     "indoor": false,
-    "notes": ""
+    "notes": "",
+    "expectedScore": null,
+    "plays": 0
   },
   {
     "id": "in-front-of-memorial",
@@ -57,7 +65,9 @@
     "capturedAt": "2026-10-27T09:52:28-04:00",
     "capturedBy": null,
     "indoor": false,
-    "notes": ""
+    "notes": "",
+    "expectedScore": null,
+    "plays": 0
   },
   {
     "id": "laurel-hall",
@@ -69,7 +79,9 @@
     "capturedAt": "2026-10-27T10:05:47-04:00",
     "capturedBy": null,
     "indoor": false,
-    "notes": ""
+    "notes": "",
+    "expectedScore": null,
+    "plays": 0
   },
   {
     "id": "niche-south-academy",
@@ -81,7 +93,9 @@
     "capturedAt": "2026-10-27T10:16:09-04:00",
     "capturedBy": null,
     "indoor": false,
-    "notes": ""
+    "notes": "",
+    "expectedScore": null,
+    "plays": 0
   },
   {
     "id": "perkins-lounge",
@@ -93,7 +107,9 @@
     "capturedAt": "2026-10-27T10:55:16-04:00",
     "capturedBy": null,
     "indoor": true,
-    "notes": ""
+    "notes": "",
+    "expectedScore": null,
+    "plays": 0
   },
   {
     "id": "top-of-perkins-garage",
@@ -105,7 +121,9 @@
     "capturedAt": "2026-10-27T10:24:29-04:00",
     "capturedBy": null,
     "indoor": false,
-    "notes": ""
+    "notes": "",
+    "expectedScore": null,
+    "plays": 0
   },
   {
     "id": "ud-fountain",
@@ -117,6 +135,8 @@
     "capturedAt": "2026-10-27T09:58:59-04:00",
     "capturedBy": null,
     "indoor": false,
-    "notes": ""
+    "notes": "",
+    "expectedScore": null,
+    "plays": 0
   }
 ]

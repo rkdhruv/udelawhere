@@ -28,6 +28,8 @@ function location(overrides: Partial<Location> = {}): Location {
     capturedBy: 'nathancblack',
     indoor: false,
     notes: 'Hand-entered',
+    expectedScore: null,
+    plays: 0,
     ...overrides,
   };
 }
@@ -205,6 +207,8 @@ describe('mergeLocations', () => {
       capturedBy: null,
       indoor: false,
       notes: '',
+      expectedScore: null,
+      plays: 0,
     });
   });
 
