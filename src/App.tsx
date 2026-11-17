@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router';
+import PlaytestBar from './components/PlaytestBar';
 import { ROUTES } from './routes';
 import Game from './pages/Game';
 import Home from './pages/Home';
@@ -10,14 +11,17 @@ import Summary from './pages/Summary';
 
 export default function App() {
   return (
-    <Routes>
-      <Route path={ROUTES.home} element={<Home />} />
-      <Route path={ROUTES.settings} element={<Settings />} />
-      <Route path={ROUTES.game} element={<Game />} />
-      <Route path={ROUTES.roundResult} element={<RoundResult />} />
-      <Route path={ROUTES.summary} element={<Summary />} />
-      <Route path={ROUTES.profile} element={<Profile />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <>
+      <PlaytestBar />
+      <Routes>
+        <Route path={ROUTES.home} element={<Home />} />
+        <Route path={ROUTES.settings} element={<Settings />} />
+        <Route path={ROUTES.game} element={<Game />} />
+        <Route path={ROUTES.roundResult} element={<RoundResult />} />
+        <Route path={ROUTES.summary} element={<Summary />} />
+        <Route path={ROUTES.profile} element={<Profile />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
   );
 }

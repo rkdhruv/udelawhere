@@ -52,6 +52,7 @@ plays as before, just without sign-in.
 | `npm run photos:locations` | Update `data/locations.json` from photo GPS |
 | `npm run photos:web`       | Build web-sized photos in `public/photos/`  |
 | `npm run db:locations`     | SQL that loads the locations into Supabase  |
+| `npm run playtests`        | Expected score per photo from playtests     |
 | `npm run validate`         | Check `data/locations.json` and its photos  |
 | `npm run format`           | Format everything with Prettier             |
 | `npm run format:check`     | Check formatting without writing            |
@@ -85,6 +86,25 @@ plays as before, just without sign-in.
 
 See [docs/photo-capture.md](docs/photo-capture.md) for taking the photos and handling indoor
 spots.
+
+## Playtesting photo difficulty
+
+Each location's `expectedScore` in `data/locations.json` is the average points the team's
+playtests scored there (lower is harder), and `plays` is how many guesses that averages. To add
+to it:
+
+1. Open the game with `?playtest=<your name>` on the end of the address, on the live site or
+   `npm run dev`, for example `.../udelawhere-0f486a/?playtest=dhruv`. A strip at the top shows
+   it's recording. Without the flag nothing is recorded, so players never see it.
+2. Play as many games as you like; every guess is kept in your browser, across visits.
+3. Press **Download** in the strip, put the file in `data/playtests/`, and run `npm run playtests`.
+   It averages every file there into `expectedScore` and `plays`, counts a guess downloaded twice
+   once, lists the hardest and easiest photos, and warns about spots with fewer than 5 plays or 3
+   testers.
+4. Commit the playtest file and `data/locations.json`. **Stop** in the strip ends recording.
+
+Testers who took a photo or already know a spot will find it easier than players will, so
+playtest the spots you didn't shoot.
 
 ## Deployment
 
