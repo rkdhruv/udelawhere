@@ -59,9 +59,17 @@ row-level security, so the key alone can only do what the rules allow.
 
 ### Leaderboard
 
-- Only games scored by Supabase count. A score the browser reports is never trusted.
-- Games of 3, 5, and 10 rounds are ranked separately, since their totals don't compare.
-- Only signed-in players appear; guests see the board but aren't on it.
+- Only games scored by Supabase count. A score the browser reports is never trusted: the board
+  reads the `games` table, which only `start_game` and `submit_guess` write.
+- Games of 3, 5, and 10 rounds are ranked separately, since their totals don't compare. A game cut
+  short because there weren't enough spots is on no board.
+- Only signed-in players appear, each once, with their best game; guests see the board but aren't
+  on it. Equal totals share a rank and are listed by who reached them first.
+- `leaderboard(round_count, max_rows)` (`supabase/migrations/20261117000001_leaderboard.sql`)
+  returns the top 20 by default, with each player's display name, total, when they reached it, and
+  `is_you` for the player asking. Anyone can call it; it shows nothing else from `profiles`.
+- In the app, `fetchLeaderboard(rounds)` in `src/leaderboard.ts` calls it, and `hasLeaderboard`
+  says whether this build has one (only with a Supabase project).
 
 ### Hiding answers (#31)
 
