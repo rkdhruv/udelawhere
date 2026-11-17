@@ -1,4 +1,5 @@
 import { previewPath, tileFolder, tilePath } from '../src/photoPaths.ts';
+import { MAX_POINTS } from '../src/scoring.ts';
 import { CAMPUS_BOUNDS, IMAGE_PATH, isOnCampus, type Location } from './locations.ts';
 
 /** A photo found in public/, by its path relative to public/ (the same form as `image`). */
@@ -37,6 +38,16 @@ const FIELDS: Record<keyof Location, [check: (value: unknown) => boolean, type: 
   capturedBy: [(value) => value === null || isString(value), 'a string or null'],
   indoor: [(value) => typeof value === 'boolean', 'true or false'],
   notes: [isString, 'a string'],
+  expectedScore: [
+    (value) =>
+      value === null ||
+      (Number.isInteger(value) && isNumber(value) && value >= 0 && value <= MAX_POINTS),
+    `whole points from 0 to ${MAX_POINTS}, or null`,
+  ],
+  plays: [
+    (value) => Number.isInteger(value) && (value as number) >= 0,
+    'a whole number, 0 or more',
+  ],
 };
 
 /**
@@ -72,7 +83,7 @@ export function validateLocations(data: unknown, photos: PhotoFile[]): Validatio
       if (!(field in FIELDS)) error(`unknown field "${field}"`);
     }
 
-    const { id, lat, lng, image } = fields;
+    const { id, lat, lng, image, expectedScore, plays } = fields;
     if (isString(id)) {
       if (!KEBAB_CASE.test(id)) error('id should be kebab-case, like "memorial-hall-steps"');
       if (seenIds.has(id)) error('id is used by more than one location');
@@ -96,6 +107,14 @@ export function validateLocations(data: unknown, photos: PhotoFile[]): Validatio
           error(`photo public/${file} is ${photo.width}x${photo.height}; the 360 viewer needs 2:1`);
         }
       }
+    }
+
+    // Set together by npm run playtests: no plays means no expected score, and the reverse.
+    if (plays === 0 && isNumber(expectedScore)) {
+      error('"expectedScore" should be null with no plays; run npm run playtests');
+    }
+    if (isNumber(plays) && plays > 0 && expectedScore === null) {
+      error('"expectedScore" is missing for the plays recorded; run npm run playtests');
     }
 
     if (isNumber(lat) && isNumber(lng) && !isOnCampus({ lat, lng })) {

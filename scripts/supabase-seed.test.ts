@@ -14,6 +14,8 @@ function location(overrides: Partial<Location> = {}): Location {
     capturedBy: null,
     indoor: false,
     notes: '',
+    expectedScore: null,
+    plays: 0,
     ...overrides,
   };
 }

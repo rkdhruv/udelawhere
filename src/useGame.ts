@@ -4,6 +4,7 @@ import { isFinished, parseGame, type Game } from './gameState';
 import { recordFinishedGame } from './history';
 import type { LatLng } from './scoring';
 import { loadSettings, type GameSettings } from './settings';
+import { recordPlaytestGuess } from './usePlaytest';
 
 /**
  * The game lives outside React so every screen reads the same one, and in sessionStorage so a
@@ -87,8 +88,8 @@ export function resumeOrStartGame() {
 }
 
 /**
- * Has the game server score the player's guess for the current round, and remembers the game once
- * it's over. Resolves to whether the guess was scored.
+ * Has the game server score the player's guess for the current round, remembers the game once it's
+ * over, and adds the round to the playtest if one is on. Resolves to whether the guess was scored.
  */
 export async function submitGuess(guess: LatLng): Promise<boolean> {
   const { game } = state;
@@ -99,6 +100,7 @@ export async function submitGuess(guess: LatLng): Promise<boolean> {
     const next = { ...game, rounds: [...game.rounds, round] };
     // Only on the guess that finishes the game, so a refresh of the summary never saves it twice.
     if (isFinished(next)) recordFinishedGame(next);
+    recordPlaytestGuess(round);
     update({ game: next, pending: null });
     return true;
   } catch {

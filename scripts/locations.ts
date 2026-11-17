@@ -18,6 +18,13 @@ export interface Location {
   capturedBy: string | null;
   indoor: boolean;
   notes: string;
+  /**
+   * Average points (0-5000) the team's playtests scored at this spot, or null before any; lower is
+   * harder. Set by `npm run playtests` from data/playtests/ (#59).
+   */
+  expectedScore: number | null;
+  /** Playtest guesses that `expectedScore` averages. */
+  plays: number;
 }
 
 export interface PhotoMetadata {
@@ -217,6 +224,8 @@ export function mergeLocations(
       capturedBy: null,
       indoor: false,
       notes: '',
+      expectedScore: null,
+      plays: 0,
     });
     added.push(photo.id);
   }
