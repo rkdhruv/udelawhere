@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { rememberSettings } from '../account';
-import { LOCATIONS } from '../locations';
 import { ROUTES } from '../routes';
 import { loadSettings, roundOptions, type GameSettings } from '../settings';
 import { startGame } from '../useGame';
 import './Settings.css';
 
-const ROUND_OPTIONS = roundOptions(LOCATIONS.length);
+const ROUND_OPTIONS = roundOptions(__PHOTO_IMAGES__.length);
 
 /** The largest choice still on offer, which plays every location there is. */
 const MOST_ROUNDS = ROUND_OPTIONS.filter((option) => option.available).at(-1)!.rounds;
@@ -37,7 +36,7 @@ export default function Settings() {
         onSubmit={(event) => {
           event.preventDefault();
           rememberSettings(settings);
-          startGame(settings);
+          void startGame(settings);
           navigate(ROUTES.game);
         }}
       >

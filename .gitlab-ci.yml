@@ -22,6 +22,17 @@ check:
     - npm run build
     - npm run format:check
 
+# The Supabase migrations and their tests, on a throwaway Postgres (supabase/tests/run.sh).
+db:
+  image: postgres:16
+  cache: []
+  before_script: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+  script:
+    # initdb won't run as root, and su resets PATH, so name Postgres's bin directory.
+    - su postgres -c "PATH=/usr/lib/postgresql/16/bin:\$PATH sh supabase/tests/run.sh"
+
 pages:
   stage: deploy
   rules:

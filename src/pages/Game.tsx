@@ -6,10 +6,11 @@ import GuessMap from '../components/GuessMap';
 import PanoramaViewer from '../components/PanoramaViewer';
 import { formatPoints } from '../format';
 import { totalPoints } from '../game';
-import { currentLocation } from '../gameState';
+import { currentPhoto } from '../gameState';
 import { photoTiles, photoUrl, previewUrl } from '../locations';
 import { ROUTES } from '../routes';
-import { resumeOrStartGame, submitGuess, useGame } from '../useGame';
+import { loadSettings } from '../settings';
+import { resumeOrStartGame, startGame, submitGuess, useGameState } from '../useGame';
 import './Game.css';
 
 /** How long the map stays open after the mouse leaves it, so brushing past its edge doesn't close it. */
@@ -17,7 +18,7 @@ const CLOSE_DELAY_MS = 300;
 
 export default function Game() {
   const navigate = useNavigate();
-  const game = useGame();
+  const { game, pending, problem } = useGameState();
 
   // Play on Home, Play again on the summary, and opening /game directly all land here. Only on
   // arrival, so the last guess of a game doesn't start the next one before the result shows.
@@ -38,15 +39,29 @@ export default function Game() {
   // The panorama's viewer, which the compass follows and turns.
   const [viewer, setViewer] = useState<Viewer>();
 
-  const location = game && currentLocation(game);
-  if (!game || !location) return <main className="game" />;
+  const photo = game && currentPhoto(game);
+  if (!game || !photo) {
+    // Waiting for the game server to hand out a new game, or it couldn't.
+    return (
+      <main className="game game-waiting">
+        {problem && !pending && (
+          <div className="game-problem" role="alert">
+            <p>{problem}</p>
+            <button type="button" className="button" onClick={() => startGame(loadSettings())}>
+              Try again
+            </button>
+          </div>
+        )}
+      </main>
+    );
+  }
 
   return (
     <main className="game">
       <PanoramaViewer
-        src={photoUrl(location)}
-        preview={previewUrl(location)}
-        tiles={photoTiles(location)}
+        src={photoUrl(photo)}
+        preview={previewUrl(photo)}
+        tiles={photoTiles(photo)}
         className="game-panorama"
         onViewerChange={setViewer}
       />
@@ -56,7 +71,7 @@ export default function Game() {
           <div>
             <dt>Round</dt>
             <dd>
-              {game.rounds.length + 1} / {game.locations.length}
+              {game.rounds.length + 1} / {game.photos.length}
             </dd>
           </div>
           <div>
@@ -64,8 +79,8 @@ export default function Game() {
             <dd>{formatPoints(totalPoints(game.rounds))}</dd>
           </div>
         </dl>
-        {location.heading !== null && (
-          <Compass viewer={viewer} heading={location.heading} className="game-compass" />
+        {photo.heading !== null && (
+          <Compass viewer={viewer} heading={photo.heading} className="game-compass" />
         )}
       </div>
 
@@ -77,11 +92,21 @@ export default function Game() {
       >
         <div id="game-map-sheet" className="game-map-sheet">
           <GuessMap
-            onGuess={(guess) => {
-              submitGuess(guess);
-              navigate(ROUTES.roundResult);
+            onGuess={async (guess) => {
+              // The answer comes from the game server; show it once it's in.
+              if (await submitGuess(guess)) navigate(ROUTES.roundResult);
             }}
           />
+          {pending === 'guess' && (
+            <p className="game-map-status" role="status">
+              Scoring your guess…
+            </p>
+          )}
+          {problem && !pending && (
+            <p className="game-map-status game-map-problem" role="alert">
+              {problem}
+            </p>
+          )}
         </div>
         <button
           type="button"
