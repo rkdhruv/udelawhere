@@ -34,6 +34,10 @@ npm run dev
 `npm run dev` prints a local URL (http://localhost:5173 by default) and reloads as you edit. Run
 `npm run check` and `npm test` before pushing.
 
+Sign-in needs the Supabase project's URL and publishable key: copy `.env.example` to `.env.local`
+and fill them in (ask a teammate, or see [docs/backend.md](docs/backend.md)). Without them the game
+plays as before, just without sign-in.
+
 ## Scripts
 
 | Command                    | What it does                                |
@@ -93,8 +97,9 @@ GitLab Pages through it, so a merge on GitHub goes live the next morning, or soo
 the schedule by hand.
 
 The app is served from a subpath there, so build asset and photo URLs from
-`import.meta.env.BASE_URL` rather than hardcoding a leading `/`. The app needs no API keys; if one
-is ever added, store it under Settings > CI/CD > Variables instead of committing it.
+`import.meta.env.BASE_URL` rather than hardcoding a leading `/`. The Supabase URL and publishable
+key come from the GitLab CI/CD variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`;
+any other key added later goes there too, never in a commit.
 
 ## Layout
 
@@ -105,7 +110,8 @@ docs/      Decisions log and photo capture guide
 photos/    Local 360 photos (ignored by git)
 public/    Static files served by the app, including web-sized photos
 scripts/   Photo pipeline: GPS extraction and web image builds
-src/       App code: entry point, routes, and scoring
+supabase/  Database schema and policies, as SQL migrations
+src/       App code: entry point, routes, scoring, and sign-in
   components/  UI shared between screens, such as the campus map
   pages/   One component per screen
 ```

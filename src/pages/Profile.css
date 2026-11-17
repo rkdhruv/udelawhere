@@ -1,0 +1,92 @@
+.profile {
+  font-family: var(--font-sign);
+}
+
+.profile h1 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(2rem, 9vw, 3rem);
+  font-weight: 850;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.profile-email {
+  margin: 0 0 2rem;
+  color: var(--color-fog);
+  overflow-wrap: anywhere;
+}
+
+.profile-form label {
+  display: block;
+  color: var(--color-fog);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.profile-hint {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.9375rem;
+}
+
+/* The name and Save side by side, with Save dropping below on a narrow phone. */
+.profile-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.profile-input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid rgb(255 255 255 / 0.6);
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--color-white);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.profile-input:focus-visible {
+  border-color: var(--color-white);
+  outline: 3px solid var(--color-white);
+  outline-offset: 2px;
+}
+
+.profile-input[aria-invalid='true'] {
+  border-color: var(--color-pin-gold);
+}
+
+.profile-status {
+  min-height: 1.5em;
+  margin: 0.5rem 0 0;
+  font-weight: 700;
+}
+
+.profile-problem {
+  color: var(--color-pin-gold);
+}
+
+.profile-nav {
+  align-items: center;
+  margin-top: 2rem;
+}
+
+/* A text button that reads as one of the links beside it. */
+.profile-sign-out {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-white);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.profile-sign-out:focus-visible {
+  outline: 3px solid var(--color-white);
+  outline-offset: 2px;
+}
