@@ -1,0 +1,85 @@
+/* Top right of Home. Its height is fixed while the sign-in loads, so the hero doesn't jump. */
+.account-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  min-height: 3.75rem;
+  padding: 0.75rem 1rem 0;
+  font-family: var(--font-sign);
+}
+
+/* Google's light sign-in button: white, a grey outline, and the "G" before the label. */
+.account-google {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  height: 2.5rem;
+  padding: 0 0.875rem 0 0.75rem;
+  border: 1px solid #747775;
+  border-radius: 1.25rem;
+  background: var(--color-white);
+  color: #1f1f1f;
+  font-family: Roboto, system-ui, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.account-google:hover {
+  background: #f2f2f2;
+}
+
+.account-google:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.account-google-logo {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.account-name {
+  max-width: 14rem;
+  overflow: hidden;
+  color: var(--color-white);
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-sign-out {
+  height: 2.5rem;
+  padding: 0 1rem;
+  border: 2px solid rgb(255 255 255 / 0.6);
+  border-radius: 1.25rem;
+  background: none;
+  color: var(--color-white);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-sign-out:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.account-google:focus-visible,
+.account-sign-out:focus-visible,
+.account-name:focus-visible {
+  outline: 3px solid var(--color-white);
+  outline-offset: 2px;
+}
+
+/* Its own line under the buttons. Empty, it has no height, but it stays in the page (not
+   display: none) so screen readers still announce it. */
+.account-problem {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-pin-gold);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: right;
+}

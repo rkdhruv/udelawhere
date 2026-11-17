@@ -23,10 +23,10 @@ dig through chat history later.
 | 2026-10-28 | Served photos get random names, not names of the spot                         | Given once by `npm run photos:locations` (#31)                                    |
 | 2026-10-29 | No shared folder for original photos                                          | Whoever takes a photo keeps the original and runs the pipeline (#18)              |
 | 2026-10-29 | The team works on GitHub; GitLab is a copy updated daily at 9:30 am           | GitLab is down often and off campus; `mirror` job, see `docs/mirror.md`           |
+| 2026-11-12 | Players sign in with Google, UD or personal account                           | Display name starts as the first name and can be changed; see `docs/backend.md`   |
 
 ## Open
 
-- **Sign-in method**: UD email only, Google, or email magic links (see `docs/backend.md`).
 - **Game modes**: time limits (#25), playing by campus area (#23), movement between linked panoramas.
 - **3D campus**: whether it's part of the project, GPL code, hero areas, scale, purchases and
   hosting (D1–D6 in [3d-campus-plan.md](3d-campus-plan.md)).
