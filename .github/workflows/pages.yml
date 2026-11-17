@@ -31,9 +31,13 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
       # Pages serves the project from /<repo>/. Vite expects the base to end in a slash.
+      # The Supabase settings are public by design (docs/backend.md), so they're repository
+      # variables, not secrets. Without them the build has no sign-in and plays as before.
       - run: npm run build -- --base "${BASE_PATH%/}/"
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       # Pages answers unknown paths with 404.html; serving the app there lets the router handle
       # deep links such as /summary.
       - run: cp dist/index.html dist/404.html

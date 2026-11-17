@@ -25,10 +25,21 @@ so leaderboard rankings are ordinary SQL queries.
 
 ## Decision: Supabase
 
-The app stays a static site on GitLab Pages and talks to Supabase from the browser with
-`supabase-js`. The project URL and publishable key are public by design and come in at build time as
-`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (GitLab CI variables). Every table has
-row-level security, so the key alone can only do what the rules allow.
+The app stays a static site on GitHub Pages and GitLab Pages and talks to Supabase from the browser
+with `supabase-js`. The project URL and publishable key are public by design and come in at build
+time as `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (GitHub and GitLab CI variables).
+Every table has row-level security, so the key alone can only do what the rules allow.
+
+### Sign-in
+
+- Players sign in with Google, from the top of Home. Any Google account works: UD accounts are
+  Google accounts, and a personal one lets visitors and alumni play too. Google asks which account
+  to use every time, since many players have both.
+- The app uses the PKCE flow: Google sends the player back to Home with a one-time code, which
+  supabase-js trades for a session. Sign-out is for this device only.
+- supabase-js (about 56 kB gzipped) loads only for players who sign in or have signed in before,
+  so guests never download it (`src/account.ts`).
+- A build without the two `VITE_SUPABASE_*` variables has no sign-in at all and plays as before.
 
 ### Profiles
 
@@ -36,8 +47,15 @@ row-level security, so the key alone can only do what the rules allow.
 - Signed-in players get a row in `profiles`: a display name shown on the leaderboard, and their
   settings in the same shape as `GameSettings` in `src/settings.ts`, so new settings (area #23, timer
   #25) need no schema change.
-- On first sign-in, the settings already in `localStorage` are copied to the profile.
+- The app creates the row on first sign-in, copying the settings already in `localStorage`. On
+  later sign-ins the profile's settings win and are copied to the device, so they follow the
+  player. Changing a setting saves it to both.
+- The display name starts as the player's first name from Google, so their full name isn't public
+  unless they choose it, and can be changed on the Profile screen (1-24 characters).
 - Only the display name is public. Emails stay in Supabase Auth and are never shown.
+- Schema and policies: `supabase/migrations/20261112000000_profiles.sql`. Players can read, create,
+  and update only their own row; guests can't touch the table. The leaderboard (#58) shows display
+  names through a view or function of its own, not by opening up `profiles`.
 
 ### Leaderboard
 
@@ -52,8 +70,32 @@ row-level security, so the key alone can only do what the rules allow.
   then returns that round's answer.
 - Photo file names served to players stop describing the spot.
 
+## Setting up the Supabase project
+
+Done once per project. Run the SQL in `supabase/migrations/` in order, then:
+
+1. **Google client.** In the [Google Cloud console](https://console.cloud.google.com/), create a
+   project, then under _APIs & Services_:
+   - _OAuth consent screen_: user type External, app name UDelaWhere, and the scopes `openid`,
+     `email`, and `profile` only (these need no review by Google). Publish the app, or only the
+     test users listed there can sign in.
+   - _Credentials_ > _Create credentials_ > _OAuth client ID_, type Web application. Authorized
+     redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`, from the Google provider
+     page in Supabase.
+2. **Supabase provider.** _Authentication_ > _Sign In / Providers_ > Google: turn it on and paste
+   the client ID and secret.
+3. **Redirect URLs.** _Authentication_ > _URL Configuration_: set the site URL to
+   `https://rkdhruv.github.io/udelawhere/`, and add it,
+   `https://pages.eecis.udel.edu/udelawhere-0f486a/` and `http://localhost:5173/` to the redirect
+   URLs. Supabase only sends players back to URLs listed there.
+4. **Keys.** _Project Settings_ > _API Keys_ has the publishable key (`sb_publishable_...`); the
+   project URL is under _Data API_. Put both in `.env.local` for `npm run dev` (see `.env.example`),
+   and as `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the deployed sites: on GitHub
+   under _Settings_ > _Secrets and variables_ > _Actions_ > _Variables_ (GitHub Pages), and on
+   GitLab under _Settings_ > _CI/CD_ > _Variables_ (GitLab Pages). Never use the secret key in the
+   app.
+
 ## Still open
 
-- **Sign-in method**: UD email only, Google, or email magic links.
 - **Pausing**: a free Supabase project pauses after a week with no activity and has to be restored
   from the dashboard. Fine during the semester; worth planning for over breaks and before demos.

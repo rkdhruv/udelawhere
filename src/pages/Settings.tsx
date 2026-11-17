@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { rememberSettings } from '../account';
 import { LOCATIONS } from '../locations';
 import { ROUTES } from '../routes';
-import { loadSettings, roundOptions, saveSettings, type GameSettings } from '../settings';
+import { loadSettings, roundOptions, type GameSettings } from '../settings';
 import { startGame } from '../useGame';
 import './Settings.css';
 
@@ -25,7 +26,7 @@ export default function Settings() {
 
   const choose = (next: GameSettings) => {
     setSettings(next);
-    saveSettings(next);
+    rememberSettings(next);
   };
 
   return (
@@ -35,7 +36,7 @@ export default function Settings() {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          saveSettings(settings);
+          rememberSettings(settings);
           startGame(settings);
           navigate(ROUTES.game);
         }}
