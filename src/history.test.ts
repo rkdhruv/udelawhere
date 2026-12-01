@@ -55,7 +55,7 @@ afterEach(() => {
 
 describe('gameRecord', () => {
   it('keeps the date, mode, total, and points per round, and nothing about where', () => {
-    const finished = { locations: [], rounds: [round(5000), round(1200), round(0)] };
+    const finished = { id: 'game', photos: [], rounds: [round(5000), round(1200), round(0)] };
     const record = gameRecord(finished, new Date('2026-10-29T15:00:00Z'));
     expect(record).toEqual({
       playedAt: '2026-10-29T15:00:00.000Z',
@@ -205,7 +205,7 @@ describe('bestStatus', () => {
 describe('storage', () => {
   it('saves finished games and reads them back', () => {
     vi.stubGlobal('localStorage', memoryStorage());
-    const finished = { locations: [], rounds: [round(5000), round(100), round(0)] };
+    const finished = { id: 'game', photos: [], rounds: [round(5000), round(100), round(0)] };
     recordFinishedGame(finished, new Date('2026-10-28T12:00:00Z'));
     recordFinishedGame(finished, new Date('2026-10-29T12:00:00Z'));
 
@@ -223,13 +223,13 @@ describe('storage', () => {
     storage.setItem('udelawhere-history', '{not json');
     expect(loadHistory()).toEqual([]);
 
-    recordFinishedGame({ locations: [], rounds: [round(42)] });
+    recordFinishedGame({ id: 'game', photos: [], rounds: [round(42)] });
     expect(loadHistory()).toHaveLength(1);
   });
 
   it('clears the history', () => {
     vi.stubGlobal('localStorage', memoryStorage());
-    recordFinishedGame({ locations: [], rounds: [round(42)] });
+    recordFinishedGame({ id: 'game', photos: [], rounds: [round(42)] });
     clearHistory();
     expect(loadHistory()).toEqual([]);
   });
@@ -240,7 +240,7 @@ describe('storage', () => {
     };
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked, removeItem: blocked });
     expect(loadHistory()).toEqual([]);
-    expect(() => recordFinishedGame({ locations: [], rounds: [round(42)] })).not.toThrow();
+    expect(() => recordFinishedGame({ id: 'game', photos: [], rounds: [round(42)] })).not.toThrow();
     expect(() => clearHistory()).not.toThrow();
   });
 });

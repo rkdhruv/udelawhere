@@ -24,6 +24,22 @@ dig through chat history later.
 | 2026-10-29 | No shared folder for original photos                                          | Whoever takes a photo keeps the original and runs the pipeline (#18)              |
 | 2026-10-29 | The team works on GitHub; GitLab is a copy updated daily at 9:30 am           | GitLab is down often and off campus; `mirror` job, see `docs/mirror.md`           |
 | 2026-11-12 | Players sign in with Google, UD or personal account                           | Display name starts as the first name and can be changed; see `docs/backend.md`   |
+| 2026-11-17 | Supabase scores every game; the browser only gets photos                      | Answers leave the bundle in Supabase builds (#31); see Weak spots below           |
+
+## Weak spots in hiding answers (#31)
+
+With Supabase scoring the games, the answers are no longer in the app, but a determined player can
+still find some:
+
+- **The public GitLab repo.** `data/locations.json` has every name and coordinate, and the GitLab
+  project is public, so anyone can read it there. Making the project private (with the TA as a
+  member) closes this; the GitHub copy is already private.
+- **Remembering photos.** A photo keeps its random name across games, so a player who has seen
+  one's answer, by guessing once, knows it the next time it comes up. Fixing this needs a new name
+  per game, served through Supabase rather than GitLab Pages.
+- **A Supabase project that isn't set up.** A build without the `VITE_SUPABASE_*` variables plays
+  from `data/locations.json` in the browser. The live site needs them set in GitLab's CI/CD
+  variables.
 
 ## Open
 

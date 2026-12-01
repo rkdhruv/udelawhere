@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import AccountBar from '../components/AccountBar';
 import { formatPoints } from '../format';
 import { bestGames, clearHistory, loadHistory, perfectGames, recentGames } from '../history';
-import { LOCATIONS, photoUrl, previewUrl } from '../locations';
+import { photoUrl, previewUrl } from '../locations';
 import { ROUTES } from '../routes';
 import { MAX_POINTS, PERFECT_RADIUS_M, scoreForDistance } from '../scoring';
 import { roundEmoji } from '../share';
@@ -91,8 +91,10 @@ function YourGames() {
  * without a seam.
  */
 function HeroBackdrop() {
-  const [location] = useState(() => LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)]);
-  if (!location) return null;
+  const [image] = useState(
+    () => __PHOTO_IMAGES__[Math.floor(Math.random() * __PHOTO_IMAGES__.length)],
+  );
+  if (!image) return null;
   return (
     <div className="home-backdrop" aria-hidden="true">
       <div
@@ -100,7 +102,7 @@ function HeroBackdrop() {
         // The full photo paints over the small preview once it loads; zoomed in, the preview alone
         // is blurry.
         style={{
-          backgroundImage: `url("${photoUrl(location)}"), url("${previewUrl(location)}")`,
+          backgroundImage: `url("${photoUrl({ image })}"), url("${previewUrl({ image })}")`,
         }}
       />
     </div>

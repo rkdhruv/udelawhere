@@ -209,6 +209,22 @@ export async function signIn(): Promise<boolean> {
   }
 }
 
+/**
+ * The signed-in player's access token for calls to Supabase, or null for a guest. Never loads
+ * supabase-js for a guest.
+ */
+export async function accessToken(): Promise<string | null> {
+  if (account.status !== 'signed-in' && account.status !== 'loading') return null;
+  try {
+    const { supabase } = await connect();
+    // Refreshes the token first if it has expired.
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Signs out on this device only. The settings stay here, as a guest's would. */
 export async function signOut() {
   try {

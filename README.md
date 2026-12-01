@@ -48,8 +48,10 @@ plays as before, just without sign-in.
 | `npm run lint`             | Lint with ESLint                            |
 | `npm run typecheck`        | Type-check TypeScript with `tsc`            |
 | `npm test`                 | Run unit tests with Vitest                  |
+| `npm run test:db`          | Test the Supabase migrations on Postgres    |
 | `npm run photos:locations` | Update `data/locations.json` from photo GPS |
 | `npm run photos:web`       | Build web-sized photos in `public/photos/`  |
+| `npm run db:locations`     | SQL that loads the locations into Supabase  |
 | `npm run playtests`        | Expected score per photo from playtests     |
 | `npm run validate`         | Check `data/locations.json` and its photos  |
 | `npm run format`           | Format everything with Prettier             |

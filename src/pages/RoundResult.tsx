@@ -14,7 +14,7 @@ export default function RoundResult() {
 
   const { locationName, guess, actual, distanceMeters, points } = round;
   const number = game.rounds.length;
-  const total = game.locations.length;
+  const total = game.photos.length;
   const isLastRound = number === total;
 
   return (

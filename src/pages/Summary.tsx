@@ -127,7 +127,7 @@ function BestLine({
 export default function Summary() {
   const game = useGame();
   // No game in this tab, such as a link opened on its own: start from Home.
-  if (!game || game.locations.length === 0) return <Navigate to={ROUTES.home} replace />;
+  if (!game || game.photos.length === 0) return <Navigate to={ROUTES.home} replace />;
   // Opened before the last guess: go back and finish the game.
   if (!isFinished(game)) return <Navigate to={ROUTES.game} replace />;
   return <FinalScore rounds={game.rounds} />;

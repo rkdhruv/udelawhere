@@ -65,10 +65,21 @@ Every table has row-level security, so the key alone can only do what the rules 
 
 ### Hiding answers (#31)
 
-- Location coordinates move into a Supabase table that players can't read.
-- A server function starts each game and hands back photos only. Another scores each guess and only
-  then returns that round's answer.
-- Photo file names served to players stop describing the spot.
+- The answers live in Supabase's `locations` table, which players can't read. The browser plays
+  through two database functions (`supabase/migrations/20261117000000_games.sql`):
+  - `start_game(round_count)` picks the spots and returns, for each round, only the photo's random
+    file name, its compass heading, and its tile levels.
+  - `submit_guess(game_id, round_number, guess_lat, guess_lng)` scores a guess and only then
+    returns that round's spot, name and coordinates. Rounds go in order, each is scored once (asking
+    again returns the same result), and a signed-in player's game takes guesses only from them.
+- The scoring there matches `src/scoring.ts`; `npm run test:db` checks it against values from the
+  app's own functions.
+- The app calls the functions with plain `fetch` (`src/supabaseGames.ts`), so guests still never
+  download supabase-js. A build with the two `VITE_SUPABASE_*` variables plays only this way, and
+  leaves `data/locations.json` out of the bundle entirely (`src/gameServer.ts`). A build without
+  them (local dev, CI checks) plays from `data/locations.json` in the browser as before.
+- Photo file names served to players are random, so they don't describe the spot either.
+- What's still open to a determined player is under "Weak spots" in `docs/decisions.md`.
 
 ## Setting up the Supabase project
 
@@ -94,6 +105,15 @@ Done once per project. Run the SQL in `supabase/migrations/` in order, then:
    under _Settings_ > _Secrets and variables_ > _Actions_ > _Variables_ (GitHub Pages), and on
    GitLab under _Settings_ > _CI/CD_ > _Variables_ (GitLab Pages). Never use the secret key in the
    app.
+5. **Locations.** Run `npm run --silent db:locations | pbcopy` and paste the output into the
+   SQL editor. It loads `data/locations.json` and `data/tiles.json` into the `locations` table, and
+   is safe to run again: do so whenever locations are added or changed, or new spots won't come up
+   in games. Spots no longer in the file are turned off, not deleted, so old games keep their
+   answers.
+
+The database tests (`npm run test:db`) run the migrations on a throwaway Postgres with a stand-in
+for Supabase's roles and `auth.uid()` (`supabase/tests/supabase-shim.sql`). They need Postgres
+installed (`brew install postgresql@16`); CI runs them in the `db` job.
 
 ## Still open
 
