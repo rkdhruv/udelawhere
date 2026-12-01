@@ -25,10 +25,10 @@ so leaderboard rankings are ordinary SQL queries.
 
 ## Decision: Supabase
 
-The app stays a static site on GitLab Pages and talks to Supabase from the browser with
-`supabase-js`. The project URL and publishable key are public by design and come in at build time as
-`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (GitLab CI variables). Every table has
-row-level security, so the key alone can only do what the rules allow.
+The app stays a static site on GitHub Pages and GitLab Pages and talks to Supabase from the browser
+with `supabase-js`. The project URL and publishable key are public by design and come in at build
+time as `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (GitHub and GitLab CI variables).
+Every table has row-level security, so the key alone can only do what the rules allow.
 
 ### Sign-in
 
@@ -104,12 +104,15 @@ Done once per project. Run the SQL in `supabase/migrations/` in order, then:
 2. **Supabase provider.** _Authentication_ > _Sign In / Providers_ > Google: turn it on and paste
    the client ID and secret.
 3. **Redirect URLs.** _Authentication_ > _URL Configuration_: set the site URL to
-   `https://pages.eecis.udel.edu/udelawhere-0f486a/`, and add it and `http://localhost:5173/` to the
-   redirect URLs. Supabase only sends players back to URLs listed there.
+   `https://rkdhruv.github.io/udelawhere/`, and add it,
+   `https://pages.eecis.udel.edu/udelawhere-0f486a/` and `http://localhost:5173/` to the redirect
+   URLs. Supabase only sends players back to URLs listed there.
 4. **Keys.** _Project Settings_ > _API Keys_ has the publishable key (`sb_publishable_...`); the
-   project URL is under _Data API_. Put both in `.env.local` for `npm run dev` (see `.env.example`)
-   and in GitLab under _Settings_ > _CI/CD_ > _Variables_ as `VITE_SUPABASE_URL` and
-   `VITE_SUPABASE_PUBLISHABLE_KEY` for the deployed site. Never use the secret key in the app.
+   project URL is under _Data API_. Put both in `.env.local` for `npm run dev` (see `.env.example`),
+   and as `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the deployed sites: on GitHub
+   under _Settings_ > _Secrets and variables_ > _Actions_ > _Variables_ (GitHub Pages), and on
+   GitLab under _Settings_ > _CI/CD_ > _Variables_ (GitLab Pages). Never use the secret key in the
+   app.
 5. **Locations.** Run `npm run --silent db:locations | pbcopy` and paste the output into the
    SQL editor. It loads `data/locations.json` and `data/tiles.json` into the `locations` table, and
    is safe to run again: do so whenever locations are added or changed, or new spots won't come up
