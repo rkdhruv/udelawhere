@@ -25,6 +25,7 @@ dig through chat history later.
 | 2026-10-29 | The team works on GitHub; GitLab is a copy updated daily at 9:30 am           | GitLab is down often and off campus; `mirror` job, see `docs/mirror.md`           |
 | 2026-11-12 | Players sign in with Google, UD or personal account                           | Display name starts as the first name and can be changed; see `docs/backend.md`   |
 | 2026-11-17 | Supabase scores every game; the browser only gets photos                      | Answers leave the bundle in Supabase builds (#31); see Weak spots below           |
+| 2026-11-17 | The leaderboard ranks each player's best game                                 | Per round count; ties share a rank, first to reach it listed first (#58)          |
 
 ## Weak spots in hiding answers (#31)
 
