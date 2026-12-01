@@ -108,20 +108,20 @@ playtest the spots you didn't shoot.
 
 ## Deployment
 
-The game is live at https://pages.eecis.udel.edu/udelawhere-0f486a/.
-
-Every push to `main` builds the app and publishes it to GitLab Pages, through the `pages` job in
-`.gitlab-ci.yml`.
+The game is live at https://rkdhruv.github.io/udelawhere/. Every push to `main` builds the app
+and publishes it to GitHub Pages, through `.github/workflows/pages.yml`, so the link always shows
+the current `main`. Use it for demos.
 
 The team works on GitHub. The class GitLab project is a copy of it, code and issues, updated every
-day at 9:30 am by the `mirror` job; see [docs/mirror.md](docs/mirror.md). Pushes to `main` reach
-GitLab Pages through it, so a merge on GitHub goes live the next morning, or sooner if someone runs
-the schedule by hand.
+day at 9:30 am by the `mirror` job; see [docs/mirror.md](docs/mirror.md). Its pushes to `main` also
+publish to GitLab Pages, at https://pages.eecis.udel.edu/udelawhere-0f486a/, through the `pages`
+job in `.gitlab-ci.yml`. That copy is up to a day behind and goes down whenever GitLab does.
 
-The app is served from a subpath there, so build asset and photo URLs from
-`import.meta.env.BASE_URL` rather than hardcoding a leading `/`. The Supabase URL and publishable
-key come from the GitLab CI/CD variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`;
-any other key added later goes there too, never in a commit.
+Both serve the app from a subpath, so build asset and photo URLs from `import.meta.env.BASE_URL`
+rather than hardcoding a leading `/`. The Supabase URL and publishable key come in at build time as
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`: GitHub repository variables (Settings >
+Secrets and variables > Actions > Variables) for GitHub Pages, and GitLab CI/CD variables for GitLab
+Pages. Any other key added later goes in the same places, never in a commit.
 
 ## Layout
 
