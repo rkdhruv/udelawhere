@@ -116,6 +116,36 @@ Every table has row-level security, so the key alone can only do what the rules 
 - Photo file names served to players are random, so they don't describe the spot either.
 - What's still open to a determined player is under "Weak spots" in `docs/decisions.md`.
 
+### What we store, and deleting it (#68)
+
+What Supabase keeps about a signed-in player, all of it tied to their Supabase Auth user:
+
+| What                                                     | Where                                           | Who can see it                                               |
+| -------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------ |
+| Google email, name, and sign-in details                  | Supabase Auth (`auth.users`, `auth.identities`) | Only the team, in the Supabase dashboard                     |
+| Display name and settings                                | `profiles`                                      | The player; the display name is on the leaderboard           |
+| Games Supabase scored: spots, guesses, distances, points | `games`, `game_rounds`                          | Nobody through the app; the best total is on the leaderboard |
+| Saved games: when each ended, and points per round       | `game_history`                                  | The player                                                   |
+
+Guests' games are scored in `games` too, with no player, so nothing ties them to a person.
+
+**Deleting an account.** _Delete account_ on the Profile screen calls `delete_account()`
+(`supabase/migrations/20261203000001_delete_account.sql`), which deletes the caller's Supabase
+Auth user. Every table above references `auth.users` with `on delete cascade`, so the profile,
+scored games (and so the leaderboard entry), and saved games all go in the same transaction. If it
+fails, nothing is deleted and the player stays signed in. Only a signed-in player can call it, and
+only for themselves; the browser can't delete Auth users on its own.
+
+Afterwards the app forgets the account on this device and signs out, and the player plays on as a
+guest. The confirmation lets them keep their games in this browser as a guest's; otherwise those
+are cleared too. Settings stay on the device, as after any sign-out. Signing in with Google again
+later starts a new, empty account.
+
+A team member can also delete a player by hand, such as when asked by email: _Authentication_ >
+_Users_ in the Supabase dashboard, then _Delete user_ on their row. The same cascade applies. Any
+new table that stores something about a player must reference `auth.users` with `on delete cascade`
+too, and be added to the table above.
+
 ## Setting up the Supabase project
 
 Done once per project. Run the SQL in `supabase/migrations/` in order, then:

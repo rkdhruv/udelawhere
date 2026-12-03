@@ -1,6 +1,7 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { saveDisplayName, signOut, useAccount } from '../account';
+import { CLOSED, DELETED_DATA, deleteAccount, deleteStep } from '../deleteAccount';
 import { cleanDisplayName, DISPLAY_NAME_MAX, type Profile as PlayerProfile } from '../profile';
 import { ROUTES } from '../routes';
 import './Profile.css';
@@ -24,9 +25,10 @@ export default function Profile() {
       ) : (
         <p role="status">{problem ?? 'Loading your profile…'}</p>
       )}
+      {account.status === 'signed-in' && <DeleteAccount key={account.userId} />}
       <nav className="page-nav profile-nav">
         <Link to={ROUTES.home}>Back to home</Link>
-        <button type="button" className="profile-sign-out" onClick={signOut}>
+        <button type="button" className="profile-sign-out" onClick={() => signOut()}>
           Sign out
         </button>
       </nav>
@@ -89,5 +91,88 @@ function ProfileForm({ email, profile }: { email?: string; profile: PlayerProfil
         </p>
       </form>
     </>
+  );
+}
+
+/**
+ * Deletes the account (#68), behind a confirmation that lists what goes. Once it's gone the
+ * player is signed out, and this screen sends them Home.
+ */
+function DeleteAccount() {
+  const [state, dispatch] = useReducer(deleteStep, CLOSED);
+  const titleId = useId();
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const deleting = state.step === 'deleting';
+
+  // Move to the confirmation when it opens, so a screen reader reads out what will be deleted.
+  const open = state.step !== 'closed';
+  useEffect(() => {
+    if (open) confirmRef.current?.focus();
+  }, [open]);
+
+  if (state.step === 'closed') {
+    return (
+      <section className="profile-delete" aria-labelledby={titleId}>
+        <h2 id={titleId}>Delete account</h2>
+        <button
+          type="button"
+          className="profile-delete-open"
+          onClick={() => dispatch({ type: 'open' })}
+        >
+          Delete account…
+        </button>
+      </section>
+    );
+  }
+
+  const confirm = async () => {
+    dispatch({ type: 'delete' });
+    const problem = await deleteAccount(state.keepHistory);
+    if (problem) dispatch({ type: 'failed', problem });
+  };
+
+  return (
+    <section className="profile-delete" aria-labelledby={titleId}>
+      <h2 id={titleId}>Delete account</h2>
+      <div className="profile-delete-confirm" ref={confirmRef} tabIndex={-1}>
+        <p>This can’t be undone. It permanently deletes:</p>
+        <ul>
+          {DELETED_DATA.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        <p>You’ll be signed out and can keep playing as a guest.</p>
+        <label className="profile-delete-keep">
+          <input
+            type="checkbox"
+            checked={state.keepHistory}
+            disabled={deleting}
+            onChange={(event) => dispatch({ type: 'keep-history', keep: event.target.checked })}
+          />
+          Keep my personal bests and recent games in this browser
+        </label>
+        <div className="profile-row">
+          <button
+            type="button"
+            className="button profile-delete-button"
+            disabled={deleting}
+            onClick={confirm}
+          >
+            {deleting ? 'Deleting…' : 'Delete my account'}
+          </button>
+          <button
+            type="button"
+            className="profile-sign-out"
+            disabled={deleting}
+            onClick={() => dispatch({ type: 'cancel' })}
+          >
+            Cancel
+          </button>
+        </div>
+        <p className="profile-status profile-problem" role="status">
+          {state.step === 'confirming' && state.problem}
+        </p>
+      </div>
+    </section>
   );
 }

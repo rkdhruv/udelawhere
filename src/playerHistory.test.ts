@@ -294,3 +294,29 @@ describe('guest games from before this change', () => {
     expect(totals(db.saved('ana'))).toEqual([7]);
   });
 });
+
+describe('a deleted account', () => {
+  beforeEach(async () => {
+    history.recordFinishedGame(finished(100), day(1));
+    signIn('ana');
+    await settle();
+    db.state.offline = true;
+    history.recordFinishedGame(finished(200), day(2)); // Still waiting to be saved.
+    await settle();
+  });
+
+  it("is taken off this device, waiting games and all, so they're never uploaded", async () => {
+    await history.forgetAccount('ana', false);
+    signOut();
+    expect(history.currentHistory()).toEqual([]);
+    expect(loadHistory()).toEqual([]);
+    expect([...storage.items.keys()].filter((key) => key.includes('ana'))).toEqual([]);
+  });
+
+  it("becomes this browser's guest games when the player keeps them", async () => {
+    await history.forgetAccount('ana', true);
+    signOut();
+    expect(totals(history.currentHistory())).toEqual([100, 200]);
+    expect([...storage.items.keys()].filter((key) => key.includes('ana'))).toEqual([]);
+  });
+});
