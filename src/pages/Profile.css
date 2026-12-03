@@ -90,3 +90,66 @@
   outline: 3px solid var(--color-white);
   outline-offset: 2px;
 }
+
+/* Set apart below the name, so it isn't mistaken for Save. */
+.profile-delete {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgb(255 255 255 / 0.3);
+}
+
+.profile-delete h2 {
+  margin: 0 0 0.75rem;
+  color: var(--color-fog);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.profile-delete-open {
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--color-pin-gold);
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--color-pin-gold);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-delete-open:focus-visible,
+.profile-delete-confirm:focus-visible,
+.profile-delete-keep input:focus-visible {
+  outline: 3px solid var(--color-white);
+  outline-offset: 2px;
+}
+
+.profile-delete-confirm ul {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.profile-delete-keep {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 1rem 0;
+  cursor: pointer;
+}
+
+.profile-delete-keep input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-pin-gold);
+}
+
+.profile-delete .profile-row {
+  align-items: center;
+}
+
+.profile-sign-out:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

@@ -164,6 +164,8 @@ function connect(): Promise<Connection> {
 
 function show(connected: Connection, session: Session | null, problem?: string) {
   if (!session) {
+    // Already a guest, such as after signOut: keep what it told the player.
+    if (account.status === 'guest' && !problem) return;
     set({ status: 'guest', problem });
     return;
   }
@@ -244,8 +246,23 @@ export async function accountGames(): Promise<GameHistoryStore> {
   return (await connect()).games;
 }
 
-/** Signs out on this device only. The settings stay here, as a guest's would. */
-export async function signOut() {
+/**
+ * Deletes the signed-in player's Supabase Auth user, and with it everything stored about them
+ * (supabase/migrations/20261203000001_delete_account.sql). Throws if that failed, in which case
+ * nothing was deleted. Doesn't sign out: see deleteAccount in deleteAccount.ts.
+ */
+export async function deleteSupabaseUser(): Promise<void> {
+  if (account.status !== 'signed-in') throw new Error('Nobody is signed in.');
+  const { supabase } = await connect();
+  const { error } = await supabase.rpc('delete_account');
+  if (error) throw error;
+}
+
+/**
+ * Signs out on this device only. The settings stay here, as a guest's would. `message` is shown
+ * at the top of Home afterwards, such as to say the account was deleted.
+ */
+export async function signOut(message?: string) {
   try {
     const { supabase } = await connect();
     // Removes the session here before telling Supabase, so it works offline too.
@@ -253,7 +270,7 @@ export async function signOut() {
   } catch {
     // Only telling Supabase failed; this device is signed out either way.
   }
-  set({ status: 'guest' });
+  set({ status: 'guest', problem: message });
 }
 
 /** Remembers settings on this device and, for a signed-in player, in their profile. */

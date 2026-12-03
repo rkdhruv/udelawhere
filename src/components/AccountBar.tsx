@@ -72,7 +72,7 @@ export default function AccountBar() {
             <span className="visually-hidden">Profile: </span>
             {account.profile?.displayName ?? 'Profile'}
           </Link>
-          <button type="button" className="account-sign-out" onClick={signOut}>
+          <button type="button" className="account-sign-out" onClick={() => signOut()}>
             Sign out
           </button>
         </>

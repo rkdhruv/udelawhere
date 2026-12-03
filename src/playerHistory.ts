@@ -190,3 +190,15 @@ export function clearHistory(): Promise<boolean> {
     return true;
   });
 }
+
+/**
+ * Takes a deleted account's games off this device (#68). With `keepHere`, they become this
+ * browser's guest games first, so the player keeps their bests as a guest.
+ */
+export function forgetAccount(userId: string, keepHere: boolean): Promise<void> {
+  return enqueue(async () => {
+    if (keepHere) saveHistory(mergeHistories(loadHistory(), loadAccountCopy(userId).games));
+    writeStored(accountKey(userId), null);
+    refresh();
+  });
+}
