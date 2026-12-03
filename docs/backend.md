@@ -90,6 +90,8 @@ Every table has row-level security, so the key alone can only do what the rules 
   reads the `games` table, which only `start_game` and `submit_guess` write.
 - Games of 3, 5, and 10 rounds are ranked separately, since their totals don't compare. A game cut
   short because there weren't enough spots is on no board.
+- Only Mixed games are ranked (#69). Easy and Hard play a third of the spots each, so their totals
+  don't compare with everyone else's.
 - Only signed-in players appear, each once, with their best game; guests see the board but aren't
   on it. Equal totals share a rank and are listed by who reached them first.
 - `leaderboard(round_count, max_rows)` (`supabase/migrations/20261117000001_leaderboard.sql`)
@@ -98,12 +100,33 @@ Every table has row-level security, so the key alone can only do what the rules 
 - In the app, `fetchLeaderboard(rounds)` in `src/leaderboard.ts` calls it, and `hasLeaderboard`
   says whether this build has one (only with a Supabase project).
 
+### Difficulty (#69)
+
+- Settings offers Easy, Mixed, and Hard. Mixed plays every spot, as games always have, and is the
+  default. Easy plays the easiest third of the spots and Hard the hardest third, by each spot's
+  `expectedScore` from the team's playtests (#59; how to record them is in the README).
+- Only spots with at least 5 playtest guesses (`MIN_PLAYS`) count. Every other spot, and the middle
+  third, plays only in Mixed. Until the playtests measure at least three spots, Easy and Hard have
+  none and are greyed out in Settings ("Needs more playtests"). A round choice a difficulty can't
+  fill is greyed out the same way ("Needs more easy locations").
+- The split is worked out in one place, `src/difficulty.ts`, and used three times: by the browser's
+  own game server (`src/localGames.ts`), by the build for the counts Settings shows
+  (`__DIFFICULTY_SPOTS__` in `vite.config.ts`), and by `npm run db:locations`, which writes each
+  spot's `difficulty` (`easy`, `hard`, or null) into Supabase's `locations` table for `start_game`.
+  So after new playtests, run `npm run playtests`, commit, and **run `db:locations` again**, or
+  Supabase keeps the old split.
+- Every game records its difficulty: `games.difficulty`, the saved game in `game_history`, and the
+  game in the browser. Personal bests are kept per rounds and difficulty ("5 rounds, Easy" on Home),
+  and the summary and share text say which difficulty was played.
+- Schema: `supabase/migrations/20261203000002_difficulty.sql`.
+
 ### Hiding answers (#31)
 
 - The answers live in Supabase's `locations` table, which players can't read. The browser plays
   through two database functions (`supabase/migrations/20261117000000_games.sql`):
-  - `start_game(round_count)` picks the spots and returns, for each round, only the photo's random
-    file name, its compass heading, and its tile levels.
+  - `start_game(round_count, difficulty)` picks the spots and returns, for each round, only the
+    photo's random file name, its compass heading, and its tile levels. `difficulty` is `easy`,
+    `mixed` (the default), or `hard`; see "Difficulty" below.
   - `submit_guess(game_id, round_number, guess_lat, guess_lng)` scores a guess and only then
     returns that round's spot, name and coordinates. Rounds go in order, each is scored once (asking
     again returns the same result), and a signed-in player's game takes guesses only from them.
@@ -172,8 +195,8 @@ Done once per project. Run the SQL in `supabase/migrations/` in order, then:
    app.
 5. **Locations.** Run `npm run --silent db:locations | pbcopy` and paste the output into the
    SQL editor. It loads `data/locations.json` and `data/tiles.json` into the `locations` table, and
-   is safe to run again: do so whenever locations are added or changed, or new spots won't come up
-   in games. Spots no longer in the file are turned off, not deleted, so old games keep their
+   is safe to run again: do so whenever locations are added or changed, or after new playtests,
+   or new spots won't come up in games and Easy and Hard keep their old spots. Spots no longer in the file are turned off, not deleted, so old games keep their
    answers.
 
 The database tests (`npm run test:db`) run the migrations on a throwaway Postgres with a stand-in

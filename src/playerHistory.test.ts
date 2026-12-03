@@ -6,7 +6,6 @@ import {
   gameKey,
   loadHistory,
   mergeHistories,
-  saveHistory,
   type GameHistoryStore,
   type GameRecord,
   type History,
@@ -87,7 +86,7 @@ function finished(...points: number[]): Game {
     distanceMeters: 0,
     points: p,
   }));
-  return { id: 'game', photos: [], rounds };
+  return { id: 'game', photos: [], rounds, difficulty: 'mixed' };
 }
 
 /** Played on day `day` of November 2026. */
@@ -147,7 +146,7 @@ describe('signing in', () => {
     history.recordFinishedGame(finished(100), day(2));
     history.recordFinishedGame(finished(200), day(4));
     await db.store.add('ana', [
-      { playedAt: day(3).toISOString(), rounds: 1, total: 300, points: [300] },
+      { playedAt: day(3).toISOString(), rounds: 1, total: 300, points: [300], difficulty: 'mixed' },
     ]);
     db.state.adds = 0;
 
@@ -286,12 +285,18 @@ describe('a signed-in player', () => {
 });
 
 describe('guest games from before this change', () => {
-  it('are uploaded on the first sign-in like any others', async () => {
-    saveHistory([{ playedAt: day(1).toISOString(), rounds: 1, total: 7, points: [7] }]);
+  it('are uploaded on the first sign-in like any others, as Mixed games', async () => {
+    // Saved by a build from before difficulties, so without one.
+    storage.setItem(
+      'udelawhere-history',
+      JSON.stringify([{ playedAt: day(1).toISOString(), rounds: 1, total: 7, points: [7] }]),
+    );
     await reload();
     signIn('ana');
     await settle();
-    expect(totals(db.saved('ana'))).toEqual([7]);
+    expect(db.saved('ana')).toEqual([
+      { playedAt: day(1).toISOString(), rounds: 1, total: 7, points: [7], difficulty: 'mixed' },
+    ]);
   });
 });
 

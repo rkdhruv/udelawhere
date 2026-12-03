@@ -17,7 +17,12 @@ const ROUND: RoundRecord = {
   points: 1342,
 };
 
-const GAME: Game = { id: 'game-1', photos: [photo(0), photo(1)], rounds: [ROUND] };
+const GAME: Game = {
+  id: 'game-1',
+  photos: [photo(0), photo(1)],
+  rounds: [ROUND],
+  difficulty: 'mixed',
+};
 
 describe('currentPhoto and isFinished', () => {
   it('play the photos in order', () => {

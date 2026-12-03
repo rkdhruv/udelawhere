@@ -26,8 +26,13 @@ describe('supabaseGames', () => {
   };
 
   it('starts a game and scores a guess through start_game and submit_guess', async () => {
-    vi.stubGlobal('fetch', reply({ id: 'game-1', photos: [photo] }));
-    expect(await supabaseGames.start(5)).toEqual({ id: 'game-1', photos: [photo] });
+    const starter = reply({ id: 'game-1', photos: [photo] });
+    vi.stubGlobal('fetch', starter);
+    expect(await supabaseGames.start(5, 'hard')).toEqual({ id: 'game-1', photos: [photo] });
+    expect(JSON.parse(starter.mock.calls[0][1]!.body as string)).toEqual({
+      round_count: 5,
+      difficulty: 'hard',
+    });
 
     const fetcher = reply(round);
     vi.stubGlobal('fetch', fetcher);
@@ -42,7 +47,7 @@ describe('supabaseGames', () => {
 
   it('rejects replies that are not what the functions return', async () => {
     vi.stubGlobal('fetch', reply({ id: 'game-1', photos: [] }));
-    await expect(supabaseGames.start(5)).rejects.toThrow();
+    await expect(supabaseGames.start(5, 'mixed')).rejects.toThrow();
     vi.stubGlobal('fetch', reply({ ...round, points: null }));
     await expect(supabaseGames.guess('game-1', 1, { lat: 0, lng: 0 })).rejects.toThrow();
   });

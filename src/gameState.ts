@@ -1,3 +1,4 @@
+import { DEFAULT_DIFFICULTY, isDifficulty, type Difficulty } from './difficulty';
 import type { RoundRecord } from './game';
 import type { TileLevel } from './photoPaths';
 
@@ -25,6 +26,8 @@ export interface Game {
   photos: RoundPhoto[];
   /** Finished rounds, in play order, each with its answer. The round being played is the next. */
   rounds: RoundRecord[];
+  /** Which spots it picked from (#69). */
+  difficulty: Difficulty;
 }
 
 /** The photo of the round being played, or undefined once every round is played. */
@@ -84,7 +87,7 @@ export function isRoundRecord(value: unknown): value is RoundRecord {
  */
 export function parseGame(saved: unknown): Game | null {
   if (typeof saved !== 'object' || saved === null) return null;
-  const { id, photos, rounds } = saved as Partial<Game>;
+  const { id, photos, rounds, difficulty } = saved as Partial<Game>;
   const valid =
     typeof id === 'string' &&
     id !== '' &&
@@ -94,5 +97,8 @@ export function parseGame(saved: unknown): Game | null {
     Array.isArray(rounds) &&
     rounds.length <= photos.length &&
     rounds.every(isRoundRecord);
-  return valid ? { id, photos, rounds } : null;
+  // A game saved before difficulties existed was Mixed.
+  return valid
+    ? { id, photos, rounds, difficulty: isDifficulty(difficulty) ? difficulty : DEFAULT_DIFFICULTY }
+    : null;
 }

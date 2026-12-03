@@ -1,3 +1,4 @@
+import { spotDifficulties } from '../src/difficulty.ts';
 import type { TileLevel } from '../src/photoPaths.ts';
 import type { Location } from './locations.ts';
 
@@ -16,6 +17,8 @@ export function locationsSql(
   locations: readonly Location[],
   tiles: Readonly<Record<string, TileLevel[] | undefined>>,
 ): string {
+  // Easy or hard from the playtests (#69), worked out as the app does.
+  const difficulties = spotDifficulties(locations);
   const rows = locations.map((location) =>
     [
       text(location.id),
@@ -25,6 +28,7 @@ export function locationsSql(
       text(location.image),
       number(location.heading),
       tiles[location.id] ? `${text(JSON.stringify(tiles[location.id]))}::jsonb` : 'null',
+      difficulties.has(location.id) ? text(difficulties.get(location.id)!) : 'null',
       'true',
     ].join(', '),
   );
@@ -35,11 +39,12 @@ export function locationsSql(
     'begin;',
     ...(rows.length > 0
       ? [
-          'insert into public.locations (id, name, lat, lng, image, heading, tiles, active) values',
+          'insert into public.locations (id, name, lat, lng, image, heading, tiles, difficulty, active)',
+          'values',
           rows.map((row) => `  (${row})`).join(',\n'),
           'on conflict (id) do update set name = excluded.name, lat = excluded.lat,',
           '  lng = excluded.lng, image = excluded.image, heading = excluded.heading,',
-          '  tiles = excluded.tiles, active = true;',
+          '  tiles = excluded.tiles, difficulty = excluded.difficulty, active = true;',
         ]
       : []),
     `update public.locations set active = false${rows.length > 0 ? ` where id not in (${ids})` : ''};`,
