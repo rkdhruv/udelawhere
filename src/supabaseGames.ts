@@ -9,10 +9,10 @@ import { callFunction } from './supabaseFunctions';
  */
 
 export const supabaseGames: GameServer = {
-  async start(rounds) {
+  async start(rounds, difficulty) {
     const game = (await callFunction(
       'start_game',
-      { round_count: rounds },
+      { round_count: rounds, difficulty },
       await accessToken(),
     )) as {
       id?: unknown;

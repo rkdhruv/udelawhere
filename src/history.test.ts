@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Difficulty } from './difficulty';
 import type { RoundRecord } from './game';
 import {
   MAX_GAMES,
@@ -21,14 +22,18 @@ import {
 } from './history';
 
 /** A game of `points.length` rounds, played on day `day` of October 2026. */
-function game(points: number[], day = 1): GameRecord {
+function game(points: number[], day = 1, difficulty: Difficulty = 'mixed'): GameRecord {
   return {
     playedAt: new Date(Date.UTC(2026, 9, day)).toISOString(),
     rounds: points.length,
     total: points.reduce((sum, p) => sum + p, 0),
     points,
+    difficulty,
   };
 }
+
+/** The Mixed mode of `rounds` rounds. */
+const mixed = (rounds: number) => ({ rounds, difficulty: 'mixed' as const });
 
 function round(points: number): RoundRecord {
   const spot = { lat: 39.68, lng: -75.75 };
@@ -58,13 +63,19 @@ afterEach(() => {
 
 describe('gameRecord', () => {
   it('keeps the date, mode, total, and points per round, and nothing about where', () => {
-    const finished = { id: 'game', photos: [], rounds: [round(5000), round(1200), round(0)] };
+    const finished = {
+      id: 'game',
+      photos: [],
+      difficulty: 'hard' as const,
+      rounds: [round(5000), round(1200), round(0)],
+    };
     const record = gameRecord(finished, new Date('2026-10-29T15:00:00Z'));
     expect(record).toEqual({
       playedAt: '2026-10-29T15:00:00.000Z',
       rounds: 3,
       total: 6200,
       points: [5000, 1200, 0],
+      difficulty: 'hard',
     });
   });
 });
@@ -112,14 +123,55 @@ describe('bestGame and bestGames', () => {
   ];
 
   it('picks the highest total of the mode, the earliest on a tie', () => {
-    expect(bestGame(history, 3)).toBe(history[2]);
-    expect(bestGame(history, 5)).toBe(history[1]);
-    expect(bestGame(history, 10)).toBeUndefined();
+    expect(bestGame(history, mixed(3))).toBe(history[2]);
+    expect(bestGame(history, mixed(5))).toBe(history[1]);
+    expect(bestGame(history, mixed(10))).toBeUndefined();
   });
 
   it('lists one best per mode played, fewest rounds first', () => {
     expect(bestGames(history)).toEqual([history[2], history[1]]);
     expect(bestGames([])).toEqual([]);
+  });
+});
+
+describe('bests per difficulty', () => {
+  const easy = game([4000, 4000, 4000], 1, 'easy');
+  const mixed3 = game([3000, 3000, 3000], 2);
+  const hard = game([1000, 1000, 1000], 3, 'hard');
+  const history = [hard, easy, mixed3];
+
+  it('never compares games of different difficulties', () => {
+    expect(bestGame(history, { rounds: 3, difficulty: 'mixed' })).toBe(mixed3);
+    expect(bestGame(history, { rounds: 3, difficulty: 'easy' })).toBe(easy);
+    expect(bestGame(history, { rounds: 3, difficulty: 'hard' })).toBe(hard);
+  });
+
+  it('lists the bests by rounds, then Easy, Mixed, Hard', () => {
+    const ten = game(Array(10).fill(1), 4, 'easy');
+    expect(bestGames([...history, ten])).toEqual([easy, mixed3, hard, ten]);
+  });
+
+  it('is a new best only against earlier games of the same difficulty', () => {
+    // Beats the Hard best, though not the Easy one.
+    expect(bestStatus([...history, game([2000, 2000, 2000], 5, 'hard')])).toEqual({
+      isNewBest: true,
+      previousBest: 3000,
+    });
+    // The first Easy game of 5 rounds has nothing to beat, even with Mixed ones there.
+    const mixed5 = game([10, 10, 10, 10, 10], 6);
+    expect(bestStatus([mixed5, game([1, 1, 1, 1, 1], 7, 'easy')])).toEqual({ isNewBest: false });
+  });
+
+  it('counts perfect games per difficulty', () => {
+    const perfectEasy = game([5000, 5000, 5000], 8, 'easy');
+    expect(perfectGames([perfectEasy], { rounds: 3, difficulty: 'easy' })).toBe(1);
+    expect(perfectGames([perfectEasy], { rounds: 3, difficulty: 'mixed' })).toBe(0);
+  });
+
+  it('reads a game saved before difficulties as Mixed, and skips an unknown difficulty', () => {
+    const old: Partial<GameRecord> = { ...mixed3 };
+    delete old.difficulty;
+    expect(parseHistory([old, { ...easy, difficulty: 'expert' }])).toEqual([mixed3]);
   });
 });
 
@@ -136,17 +188,17 @@ describe('perfect games', () => {
 
   it('counts perfect games per mode', () => {
     const history = [perfect3, almost3, perfect5, game([5000, 5000, 5000], 4)];
-    expect(perfectGames(history, 3)).toBe(2);
-    expect(perfectGames(history, 5)).toBe(1);
-    expect(perfectGames(history, 10)).toBe(0);
-    expect(perfectGames([], 3)).toBe(0);
+    expect(perfectGames(history, mixed(3))).toBe(2);
+    expect(perfectGames(history, mixed(5))).toBe(1);
+    expect(perfectGames(history, mixed(10))).toBe(0);
+    expect(perfectGames([], mixed(3))).toBe(0);
   });
 
   it('keeps every perfect game when trimming, so the count never goes down', () => {
     let history = [perfect3, game([5000, 5000, 5000], 2), game([5000, 5000, 5000], 3)];
     for (let i = 0; i < MAX_GAMES + 10; i++) history = addGame(history, game([10, 10, 10], 4));
     expect(history).toHaveLength(MAX_GAMES);
-    expect(perfectGames(history, 3)).toBe(3);
+    expect(perfectGames(history, mixed(3))).toBe(3);
   });
 });
 
@@ -174,7 +226,7 @@ describe('addGame', () => {
     expect(history).toHaveLength(MAX_GAMES);
     expect(history[0]).toBe(best3);
     expect(history[1]).toBe(best5);
-    expect(bestGame(history, 3)).toBe(best3);
+    expect(bestGame(history, mixed(3))).toBe(best3);
   });
 });
 
@@ -232,9 +284,14 @@ describe('mergeHistories', () => {
 
 describe('rows of game_history', () => {
   it('saves a game without its total, and reads it back the same', () => {
-    const played = game([5000, 120, 0], 7);
+    const played = game([5000, 120, 0], 7, 'easy');
     const row = historyRow(played);
-    expect(row).toEqual({ played_at: played.playedAt, rounds: 3, points: [5000, 120, 0] });
+    expect(row).toEqual({
+      played_at: played.playedAt,
+      rounds: 3,
+      points: [5000, 120, 0],
+      difficulty: 'easy',
+    });
     expect(parseHistoryRows([{ ...row, played_at: '2026-10-07T00:00:00+00:00' }])).toEqual([
       played,
     ]);
@@ -243,9 +300,10 @@ describe('rows of game_history', () => {
   it('skips rows that are not valid games, and sorts the rest', () => {
     const rows = [
       historyRow(game([2], 2)),
-      { played_at: 'yesterday', rounds: 1, points: [1] },
-      { played_at: '2026-10-01T00:00:00Z', rounds: 2, points: [1] },
-      { played_at: '2026-10-01T00:00:00Z', rounds: 1, points: [5001] },
+      { played_at: 'yesterday', rounds: 1, points: [1], difficulty: 'mixed' },
+      { played_at: '2026-10-01T00:00:00Z', rounds: 2, points: [1], difficulty: 'mixed' },
+      { played_at: '2026-10-01T00:00:00Z', rounds: 1, points: [5001], difficulty: 'mixed' },
+      { played_at: '2026-10-01T00:00:00Z', rounds: 1, points: [1], difficulty: 'expert' },
       historyRow(game([1], 1)),
     ];
     expect(parseHistoryRows(rows).map(gameKey)).toEqual([game([1], 1), game([2], 2)].map(gameKey));
@@ -255,7 +313,12 @@ describe('rows of game_history', () => {
 describe('storage', () => {
   it('saves games and reads them back', () => {
     vi.stubGlobal('localStorage', memoryStorage());
-    const finished = { id: 'game', photos: [], rounds: [round(5000), round(100), round(0)] };
+    const finished = {
+      id: 'game',
+      photos: [],
+      difficulty: 'mixed' as const,
+      rounds: [round(5000), round(100), round(0)],
+    };
     saveHistory([
       gameRecord(finished, new Date('2026-10-28T12:00:00Z')),
       gameRecord(finished, new Date('2026-10-29T12:00:00Z')),

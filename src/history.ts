@@ -1,3 +1,4 @@
+import { DEFAULT_DIFFICULTY, DIFFICULTIES, isDifficulty, type Difficulty } from './difficulty';
 import { totalPoints } from './game';
 import type { Game } from './gameState';
 import { MAX_POINTS } from './scoring';
@@ -6,12 +7,20 @@ import { MAX_POINTS } from './scoring';
 export interface GameRecord {
   /** When the last guess was made, as an ISO timestamp. */
   playedAt: string;
-  /** Rounds played, which is the game's mode: bests are kept per mode. */
+  /** Rounds played. With the difficulty, the game's mode: bests are kept per mode. */
   rounds: number;
   total: number;
   /** Points per round, in play order. */
   points: number[];
+  /** Which spots it picked from (#69). Games from before difficulties were Mixed. */
+  difficulty: Difficulty;
 }
+
+/** What bests are kept per: a game of 5 Easy rounds is never compared with 5 Mixed ones. */
+export type Mode = Pick<GameRecord, 'rounds' | 'difficulty'>;
+
+const inMode = (mode: Mode) => (game: GameRecord) =>
+  game.rounds === mode.rounds && game.difficulty === mode.difficulty;
 
 /** Every remembered game, oldest first. */
 export type History = GameRecord[];
@@ -26,16 +35,19 @@ export function gameRecord(game: Game, now = new Date()): GameRecord {
     rounds: game.rounds.length,
     total: totalPoints(game.rounds),
     points: game.rounds.map((round) => round.points),
+    difficulty: game.difficulty,
   };
 }
 
 const isPoints = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_POINTS;
 
-function isGameRecord(value: unknown): value is GameRecord {
-  if (typeof value !== 'object' || value === null) return false;
-  const { playedAt, rounds, total, points } = value as Partial<GameRecord>;
-  return (
+/** A game record, or null if it isn't one. A game saved before difficulties existed was Mixed. */
+function parseGameRecord(value: unknown): GameRecord | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { playedAt, rounds, total, points, difficulty } = value as Partial<GameRecord>;
+  if (difficulty !== undefined && !isDifficulty(difficulty)) return null;
+  const valid =
     typeof playedAt === 'string' &&
     !Number.isNaN(Date.parse(playedAt)) &&
     Number.isInteger(rounds) &&
@@ -43,8 +55,10 @@ function isGameRecord(value: unknown): value is GameRecord {
     Array.isArray(points) &&
     points.length === rounds &&
     points.every(isPoints) &&
-    total === points.reduce((sum, p) => sum + p, 0)
-  );
+    total === points.reduce((sum, p) => sum + p, 0);
+  return valid
+    ? { playedAt, rounds: rounds!, total, points, difficulty: difficulty ?? DEFAULT_DIFFICULTY }
+    : null;
 }
 
 /**
@@ -52,23 +66,26 @@ function isGameRecord(value: unknown): value is GameRecord {
  * older build, or a hand-edited value) is skipped so it never costs the player the rest.
  */
 export function parseHistory(saved: unknown): History {
-  return Array.isArray(saved) ? saved.filter(isGameRecord) : [];
+  if (!Array.isArray(saved)) return [];
+  return saved.map(parseGameRecord).filter((game): game is GameRecord => game !== null);
 }
 
 /** The best game of a mode, or undefined if none has been played. Ties go to the earliest. */
-export function bestGame(history: History, rounds: number): GameRecord | undefined {
+export function bestGame(history: History, mode: Mode): GameRecord | undefined {
   return history
-    .filter((game) => game.rounds === rounds)
+    .filter(inMode(mode))
     .reduce<GameRecord | undefined>(
       (best, game) => (best && best.total >= game.total ? best : game),
       undefined,
     );
 }
 
-/** The best game of each mode played, fewest rounds first. */
+/** The best game of each mode played: fewest rounds first, then Easy, Mixed, Hard. */
 export function bestGames(history: History): GameRecord[] {
-  const modes = [...new Set(history.map((game) => game.rounds))].sort((a, b) => a - b);
-  return modes.map((rounds) => bestGame(history, rounds)!);
+  const modeKey = (game: Mode) =>
+    game.rounds * DIFFICULTIES.length + DIFFICULTIES.indexOf(game.difficulty);
+  const modes = new Map(history.map((game) => [modeKey(game), game]));
+  return [...modes.keys()].sort((a, b) => a - b).map((key) => bestGame(history, modes.get(key)!)!);
 }
 
 /** The latest games, newest first. */
@@ -82,8 +99,8 @@ export function isPerfect(game: GameRecord): boolean {
 }
 
 /** How many perfect games the player has had in a mode. */
-export function perfectGames(history: History, rounds: number): number {
-  return history.filter((game) => game.rounds === rounds && isPerfect(game)).length;
+export function perfectGames(history: History, mode: Mode): number {
+  return history.filter((game) => inMode(mode)(game) && isPerfect(game)).length;
 }
 
 /**
@@ -133,11 +150,12 @@ export interface GameHistoryRow {
   played_at: string;
   rounds: number;
   points: number[];
+  difficulty: string;
 }
 
 /** The row a game is saved as. The total isn't stored: it's always the sum of the points. */
-export function historyRow({ playedAt, rounds, points }: GameRecord): GameHistoryRow {
-  return { played_at: gameKey({ playedAt }), rounds, points };
+export function historyRow({ playedAt, rounds, points, difficulty }: GameRecord): GameHistoryRow {
+  return { played_at: gameKey({ playedAt }), rounds, points, difficulty };
 }
 
 /** Games from their rows, oldest first, skipping any that aren't valid in this build. */
@@ -149,6 +167,7 @@ export function parseHistoryRows(rows: readonly GameHistoryRow[]): History {
         rounds: row.rounds,
         total: Array.isArray(row.points) ? row.points.reduce((sum, p) => sum + p, 0) : NaN,
         points: row.points,
+        difficulty: row.difficulty,
       })),
     ),
     [],
@@ -181,7 +200,7 @@ export interface BestStatus {
 export function bestStatus(history: History): BestStatus {
   const latest = history.at(-1);
   if (!latest) return { isNewBest: false };
-  const previousBest = bestGame(history.slice(0, -1), latest.rounds)?.total;
+  const previousBest = bestGame(history.slice(0, -1), latest)?.total;
   return {
     isNewBest: previousBest !== undefined && latest.total > previousBest,
     previousBest,

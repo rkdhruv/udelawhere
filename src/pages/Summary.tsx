@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router';
 import { stepProgress, useAnimationClock } from '../animation';
 import Confetti from '../components/Confetti';
 import SummaryMap from '../components/SummaryMap';
+import { DIFFICULTY_NAMES, type Difficulty } from '../difficulty';
 import { formatDistance, formatPoints } from '../format';
 import { totalPoints, type RoundRecord } from '../game';
 import { isFinished } from '../gameState';
@@ -49,13 +50,19 @@ const SHARE_STATUS: Record<ShareOutcome, string> = {
 const SHARE_STATUS_MS = 4000;
 
 /** Shares a spoiler-free summary of the game, or copies it where there is no share sheet. */
-function ShareButton({ rounds }: { rounds: readonly RoundRecord[] }) {
+function ShareButton({
+  rounds,
+  difficulty,
+}: {
+  rounds: readonly RoundRecord[];
+  difficulty: Difficulty;
+}) {
   const [outcome, setOutcome] = useState<ShareOutcome>();
   const clearTimer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(clearTimer.current), []);
 
   const share = async () => {
-    const result = await shareResult(shareText(rounds, siteUrl()));
+    const result = await shareResult(shareText(rounds, difficulty, siteUrl()));
     window.clearTimeout(clearTimer.current);
     setOutcome(result);
     clearTimer.current = window.setTimeout(() => setOutcome(undefined), SHARE_STATUS_MS);
@@ -79,12 +86,16 @@ function ShareButton({ rounds }: { rounds: readonly RoundRecord[] }) {
  * history (their account's, if signed in). Undefined if the newest saved game isn't this one, such as when storage is
  * unavailable and nothing was saved.
  */
-function useBestStatus(rounds: readonly RoundRecord[]): BestStatus | undefined {
+function useBestStatus(
+  rounds: readonly RoundRecord[],
+  difficulty: Difficulty,
+): BestStatus | undefined {
   const [status] = useState(() => {
     const history = currentHistory();
     const latest = history.at(-1);
     const isThisGame =
       latest?.rounds === rounds.length &&
+      latest.difficulty === difficulty &&
       latest.points.every((points, i) => points === rounds[i].points);
     return isThisGame ? bestStatus(history) : undefined;
   });
@@ -95,12 +106,16 @@ function useBestStatus(rounds: readonly RoundRecord[]): BestStatus | undefined {
 function BestLine({
   status,
   rounds,
+  difficulty,
   total,
 }: {
   status: BestStatus;
   rounds: number;
+  difficulty: Difficulty;
   total: number;
 }) {
+  // Mixed reads as it always has; Easy and Hard bests are their own.
+  const level = difficulty === 'mixed' ? '' : ` ${DIFFICULTY_NAMES[difficulty]}`;
   if (status.isNewBest) {
     return (
       <>
@@ -114,13 +129,14 @@ function BestLine({
   if (status.previousBest !== undefined) {
     return (
       <>
-        Your best for {rounds} rounds: {formatPoints(status.previousBest)}
+        Your best for {rounds}
+        {level} rounds: {formatPoints(status.previousBest)}
       </>
     );
   }
   return (
     <>
-      Your first {rounds}-round game. Beat {formatPoints(total)} next time.
+      Your first {rounds}-round{level} game. Beat {formatPoints(total)} next time.
     </>
   );
 }
@@ -131,11 +147,17 @@ export default function Summary() {
   if (!game || game.photos.length === 0) return <Navigate to={ROUTES.home} replace />;
   // Opened before the last guess: go back and finish the game.
   if (!isFinished(game)) return <Navigate to={ROUTES.game} replace />;
-  return <FinalScore rounds={game.rounds} />;
+  return <FinalScore rounds={game.rounds} difficulty={game.difficulty} />;
 }
 
 /** The finished game's total, round-by-round table, and map. `rounds` is never empty. */
-function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
+function FinalScore({
+  rounds,
+  difficulty,
+}: {
+  rounds: readonly RoundRecord[];
+  difficulty: Difficulty;
+}) {
   const lastRowStartMs = rowStartMs(rounds.length - 1);
   const endMs = lastRowStartMs + COUNT_MS;
   const { elapsedMs, skipped, skip } = useAnimationClock(endMs);
@@ -152,7 +174,7 @@ function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
   const total = totalPoints(rounds);
   const possible = rounds.length * MAX_POINTS;
   const done = elapsedMs >= endMs;
-  const best = useBestStatus(rounds);
+  const best = useBestStatus(rounds, difficulty);
   // Once the total has landed, so skipping to the end celebrates right away.
   const celebrate = done && best?.isNewBest === true;
 
@@ -170,7 +192,9 @@ function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
       onPointerDown={done ? undefined : skip}
     >
       <header className="summary-hero">
-        <h1 className="summary-title summary-reveal">Final score</h1>
+        <h1 className="summary-title summary-reveal">
+          Final score: {DIFFICULTY_NAMES[difficulty]}
+        </h1>
         <p className="summary-total">
           <span
             className={[
@@ -200,7 +224,7 @@ function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
               .join(' ')}
             style={revealAt(endMs)}
           >
-            <BestLine status={best} rounds={rounds.length} total={total} />
+            <BestLine status={best} rounds={rounds.length} difficulty={difficulty} total={total} />
           </p>
         )}
       </header>
@@ -277,7 +301,7 @@ function FinalScore({ rounds }: { rounds: readonly RoundRecord[] }) {
           <Link to={ROUTES.game} className="summary-button summary-button-primary">
             Play again
           </Link>
-          <ShareButton rounds={rounds} />
+          <ShareButton rounds={rounds} difficulty={difficulty} />
           <Link to={ROUTES.home} className="summary-button">
             Home
           </Link>

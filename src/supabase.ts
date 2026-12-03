@@ -54,7 +54,7 @@ export function gameHistoryStore(supabase: SupabaseClient): GameHistoryStore {
   return {
     async list(userId) {
       const { data, error } = await games()
-        .select('played_at, rounds, points')
+        .select('played_at, rounds, points, difficulty')
         .eq('player', userId)
         .order('played_at')
         .returns<GameHistoryRow[]>();

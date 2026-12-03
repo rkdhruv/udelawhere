@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, parseSettings, roundOptions } from './settings';
+import {
+  DEFAULT_SETTINGS,
+  difficultyOptions,
+  parseSettings,
+  playableSettings,
+  roundOptions,
+} from './settings';
 
 describe('roundOptions', () => {
   it('offers every choice when there are enough locations', () => {
@@ -31,8 +37,22 @@ describe('roundOptions', () => {
 
 describe('parseSettings', () => {
   it('keeps a valid choice', () => {
-    expect(parseSettings({ rounds: 3 })).toEqual({ rounds: 3 });
-    expect(parseSettings({ rounds: 10 })).toEqual({ rounds: 10 });
+    expect(parseSettings({ rounds: 3, difficulty: 'easy' })).toEqual({
+      rounds: 3,
+      difficulty: 'easy',
+    });
+    expect(parseSettings({ rounds: 10, difficulty: 'hard' })).toEqual({
+      rounds: 10,
+      difficulty: 'hard',
+    });
+  });
+
+  it('plays Mixed for settings saved before difficulties, or an unknown one', () => {
+    expect(parseSettings({ rounds: 3 })).toEqual({ rounds: 3, difficulty: 'mixed' });
+    expect(parseSettings({ rounds: 3, difficulty: 'expert' })).toEqual({
+      rounds: 3,
+      difficulty: 'mixed',
+    });
   });
 
   it('falls back to the default for nothing saved or the wrong shape', () => {
@@ -48,6 +68,49 @@ describe('parseSettings', () => {
   });
 
   it('ignores fields it does not know', () => {
-    expect(parseSettings({ rounds: 10, theme: 'dark' })).toEqual({ rounds: 10 });
+    expect(parseSettings({ rounds: 10, theme: 'dark' })).toEqual({
+      rounds: 10,
+      difficulty: 'mixed',
+    });
+  });
+});
+
+describe('difficultyOptions', () => {
+  it('offers Easy and Hard only once they have spots, and Mixed always', () => {
+    expect(difficultyOptions({ easy: 0, mixed: 10, hard: 0 })).toEqual([
+      { difficulty: 'easy', spots: 0, available: false },
+      { difficulty: 'mixed', spots: 10, available: true },
+      { difficulty: 'hard', spots: 0, available: false },
+    ]);
+    expect(difficultyOptions({ easy: 4, mixed: 12, hard: 4 }).every((o) => o.available)).toBe(true);
+  });
+});
+
+describe('playableSettings', () => {
+  const sizes = { easy: 4, mixed: 30, hard: 4 };
+
+  it('keeps settings that can be played', () => {
+    expect(playableSettings({ rounds: 10, difficulty: 'mixed' }, sizes)).toEqual({
+      rounds: 10,
+      difficulty: 'mixed',
+    });
+    expect(playableSettings({ rounds: 3, difficulty: 'hard' }, sizes)).toEqual({
+      rounds: 3,
+      difficulty: 'hard',
+    });
+  });
+
+  it("moves to the most rounds a difficulty can fill when the choice isn't on offer", () => {
+    // 4 easy spots: 3 rounds, or 5 rounds playing all 4; 10 would play the same as 5.
+    expect(playableSettings({ rounds: 10, difficulty: 'easy' }, sizes)).toEqual({
+      rounds: 5,
+      difficulty: 'easy',
+    });
+  });
+
+  it('plays Mixed when a difficulty has no spots yet', () => {
+    expect(
+      playableSettings({ rounds: 10, difficulty: 'hard' }, { easy: 0, mixed: 10, hard: 0 }),
+    ).toEqual({ rounds: 10, difficulty: 'mixed' });
   });
 });

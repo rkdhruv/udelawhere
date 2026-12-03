@@ -69,8 +69,9 @@ export async function startGame(settings: GameSettings) {
   // Drop the old game now, so its photo can't be guessed at while the new one is on its way.
   update({ game: null, pending: 'start', problem: null });
   try {
-    const { id, photos } = await (await loadGameServer()).start(settings.rounds);
-    update({ game: { id, photos, rounds: [] }, pending: null });
+    const { difficulty } = settings;
+    const { id, photos } = await (await loadGameServer()).start(settings.rounds, difficulty);
+    update({ game: { id, photos, rounds: [], difficulty }, pending: null });
   } catch {
     update({
       pending: null,

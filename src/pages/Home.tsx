@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import AccountBar from '../components/AccountBar';
 import { formatPoints } from '../format';
 import { useAccount } from '../account';
-import { bestGames, perfectGames, recentGames } from '../history';
+import { DIFFICULTY_NAMES } from '../difficulty';
+import { bestGames, perfectGames, recentGames, type Mode } from '../history';
 import { photoUrl, previewUrl } from '../locations';
 import { clearHistory, usePlayerHistory } from '../playerHistory';
 import { ROUTES } from '../routes';
@@ -23,6 +24,12 @@ const RINGS = [
 ].map((ring) => ({ ...ring, points: scoreForDistance(ring.meters) }));
 
 const roundsLabel = (rounds: number) => `${rounds} round${rounds === 1 ? '' : 's'}`;
+
+/** "5 rounds", or "5 rounds, Easy" for a game that wasn't Mixed, so today's games read as before. */
+const modeLabel = ({ rounds, difficulty }: Mode) =>
+  difficulty === 'mixed'
+    ? roundsLabel(rounds)
+    : `${roundsLabel(rounds)}, ${DIFFICULTY_NAMES[difficulty]}`;
 
 const formatDay = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -66,11 +73,11 @@ function YourGames() {
       <h3>Personal best</h3>
       <ul className="home-bests">
         {bestGames(history).map((game) => (
-          <li key={game.rounds}>
-            <span className="home-bests-mode">{roundsLabel(game.rounds)}</span>
+          <li key={`${game.rounds}-${game.difficulty}`}>
+            <span className="home-bests-mode">{modeLabel(game)}</span>
             <span className="home-bests-total">{formatPoints(game.total)}</span>
             <span className="home-bests-possible">of {formatPoints(game.rounds * MAX_POINTS)}</span>
-            <PerfectCount count={perfectGames(history, game.rounds)} />
+            <PerfectCount count={perfectGames(history, game)} />
           </li>
         ))}
       </ul>
@@ -80,7 +87,7 @@ function YourGames() {
         {recentGames(history).map((game, i) => (
           <li key={`${game.playedAt}-${i}`}>
             <time dateTime={game.playedAt}>{formatDay(game.playedAt)}</time>
-            <span>{roundsLabel(game.rounds)}</span>
+            <span>{modeLabel(game)}</span>
             <span className="home-recent-total">{formatPoints(game.total)}</span>
             <span className="home-recent-squares" aria-hidden="true">
               {game.points.map(roundEmoji).join('')}

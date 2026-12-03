@@ -1,11 +1,15 @@
+import type { Difficulty } from './difficulty';
 import type { RoundRecord } from './game';
 import type { RoundPhoto } from './gameState';
 import type { LatLng } from './scoring';
 
 /** Whatever knows the answers: it hands out a game's photos, and scores each guess (#31). */
 export interface GameServer {
-  /** Starts a game of `rounds` rounds, or fewer if there aren't that many locations. */
-  start(rounds: number): Promise<{ id: string; photos: RoundPhoto[] }>;
+  /**
+   * Starts a game of `rounds` rounds from the spots of `difficulty`, or fewer rounds if there
+   * aren't that many spots.
+   */
+  start(rounds: number, difficulty: Difficulty): Promise<{ id: string; photos: RoundPhoto[] }>;
   /**
    * Scores the guess for round `round` (1 for the first) and reveals where it was. Retrying a
    * round with the same guess, such as after a dropped connection, gives the same result.

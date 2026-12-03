@@ -1,5 +1,6 @@
 import data from '../data/locations.json';
 import tileData from '../data/tiles.json';
+import { difficultyPool, type MeasuredSpot } from './difficulty';
 import type { GameServer } from './gameServer';
 import type { RoundPhoto } from './gameState';
 import type { CampusLocation } from './locations';
@@ -11,8 +12,8 @@ import { scoreGuess } from './scoring';
  * the browser. Only gameServer.ts imports this, and only in such builds.
  */
 
-/** Every spot a round can be played at. */
-export const LOCATIONS: readonly CampusLocation[] = data;
+/** Every spot a round can be played at, with what the playtests measured of it. */
+export const LOCATIONS: readonly (CampusLocation & MeasuredSpot)[] = data;
 
 /** Tile levels by location id, written by `npm run photos:web` for photos wider than 4096. */
 const TILE_LEVELS: Record<string, TileLevel[] | undefined> = tileData;
@@ -76,8 +77,8 @@ function gameLocations(id: string): CampusLocation[] | undefined {
 }
 
 export const localGames: GameServer = {
-  async start(rounds) {
-    const locations = pickLocations(LOCATIONS, rounds);
+  async start(rounds, difficulty) {
+    const locations = pickLocations(difficultyPool(LOCATIONS, difficulty), rounds);
     if (locations.length === 0) throw new Error('There are no locations to play.');
     const id = crypto.randomUUID();
     games.set(id, locations);

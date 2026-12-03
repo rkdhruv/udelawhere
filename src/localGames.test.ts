@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { spotDifficulties } from './difficulty';
 import type { CampusLocation } from './locations';
 import { LOCATIONS, localGames, pickLocations, roundPhoto } from './localGames';
 import { scoreGuess } from './scoring';
@@ -56,7 +57,7 @@ describe('pickLocations', () => {
 
 describe('localGames', () => {
   it('hands out photos only, and scores each guess against its location', async () => {
-    const { id, photos } = await localGames.start(3);
+    const { id, photos } = await localGames.start(3, 'mixed');
     expect(photos).toHaveLength(3);
     for (const photo of photos)
       expect(Object.keys(photo).sort()).toEqual(['heading', 'image', 'tiles']);
@@ -74,8 +75,22 @@ describe('localGames', () => {
     });
   });
 
+  it('plays only Mixed until the playtests measure the spots, then the easy or hard ones', async () => {
+    const tiers = spotDifficulties(LOCATIONS);
+    for (const difficulty of ['easy', 'hard'] as const) {
+      const pool = LOCATIONS.filter((location) => tiers.get(location.id) === difficulty);
+      if (pool.length === 0) {
+        await expect(localGames.start(3, difficulty)).rejects.toThrow();
+      } else {
+        const { photos } = await localGames.start(10, difficulty);
+        expect(photos).toHaveLength(Math.min(10, pool.length));
+        for (const photo of photos) expect(pool.map(roundPhoto)).toContainEqual(photo);
+      }
+    }
+  });
+
   it("refuses a game or round it doesn't have", async () => {
-    const { id } = await localGames.start(3);
+    const { id } = await localGames.start(3, 'mixed');
     await expect(localGames.guess(id, 4, { lat: 0, lng: 0 })).rejects.toThrow();
     await expect(localGames.guess('nope', 1, { lat: 0, lng: 0 })).rejects.toThrow();
   });
