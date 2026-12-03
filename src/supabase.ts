@@ -1,4 +1,10 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import {
+  historyRow,
+  parseHistoryRows,
+  type GameHistoryRow,
+  type GameHistoryStore,
+} from './history';
 import type { ProfileRow, ProfileStore } from './profile';
 
 /**
@@ -38,6 +44,33 @@ export function profileStore(supabase: SupabaseClient): ProfileStore {
     },
     async update(userId, row) {
       const { error } = await profiles().update(row).eq('id', userId);
+      if (error) throw error;
+    },
+  };
+}
+
+export function gameHistoryStore(supabase: SupabaseClient): GameHistoryStore {
+  const games = () => supabase.from('game_history');
+  return {
+    async list(userId) {
+      const { data, error } = await games()
+        .select('played_at, rounds, points')
+        .eq('player', userId)
+        .order('played_at')
+        .returns<GameHistoryRow[]>();
+      if (error) throw error;
+      return parseHistoryRows(data ?? []);
+    },
+    async add(userId, history) {
+      if (history.length === 0) return;
+      const { error } = await games().upsert(
+        history.map((game) => ({ player: userId, ...historyRow(game) })),
+        { onConflict: 'player,played_at', ignoreDuplicates: true },
+      );
+      if (error) throw error;
+    },
+    async clear(userId) {
+      const { error } = await games().delete().eq('player', userId);
       if (error) throw error;
     },
   };

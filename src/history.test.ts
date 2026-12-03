@@ -6,14 +6,17 @@ import {
   bestGame,
   bestGames,
   bestStatus,
-  clearHistory,
+  gameKey,
   gameRecord,
+  historyRow,
   isPerfect,
   loadHistory,
+  mergeHistories,
   parseHistory,
+  parseHistoryRows,
   perfectGames,
   recentGames,
-  recordFinishedGame,
+  saveHistory,
   type GameRecord,
 } from './history';
 
@@ -202,12 +205,61 @@ describe('bestStatus', () => {
   });
 });
 
+describe('mergeHistories', () => {
+  it('keeps each game once, oldest first, whichever side it came from', () => {
+    const [a, b, c] = [game([1], 1), game([2], 2), game([3], 3)];
+    expect(mergeHistories([a, c], [b, c])).toEqual([a, b, c]);
+    expect(mergeHistories([c], [a, b])).toEqual([a, b, c]);
+  });
+
+  it('matches a game written by Supabase with the same game written here', () => {
+    const here = game([4000], 5);
+    const fromSupabase = { ...here, playedAt: '2026-10-05T00:00:00+00:00' };
+    expect(mergeHistories([here], [fromSupabase])).toEqual([here]);
+  });
+
+  it('trims by the same rules as addGame, never dropping a best or a perfect game', () => {
+    const best = game([4999], 1);
+    const perfect = game([5000, 5000, 5000], 2);
+    const rest = Array.from({ length: MAX_GAMES }, (_, i) => game([1], 3 + i));
+    const merged = mergeHistories([best, ...rest.slice(0, 20)], [perfect, ...rest.slice(20)]);
+    expect(merged).toHaveLength(MAX_GAMES);
+    expect(merged).toContainEqual(best);
+    expect(merged).toContainEqual(perfect);
+    expect(merged.at(-1)).toEqual(rest.at(-1));
+  });
+});
+
+describe('rows of game_history', () => {
+  it('saves a game without its total, and reads it back the same', () => {
+    const played = game([5000, 120, 0], 7);
+    const row = historyRow(played);
+    expect(row).toEqual({ played_at: played.playedAt, rounds: 3, points: [5000, 120, 0] });
+    expect(parseHistoryRows([{ ...row, played_at: '2026-10-07T00:00:00+00:00' }])).toEqual([
+      played,
+    ]);
+  });
+
+  it('skips rows that are not valid games, and sorts the rest', () => {
+    const rows = [
+      historyRow(game([2], 2)),
+      { played_at: 'yesterday', rounds: 1, points: [1] },
+      { played_at: '2026-10-01T00:00:00Z', rounds: 2, points: [1] },
+      { played_at: '2026-10-01T00:00:00Z', rounds: 1, points: [5001] },
+      historyRow(game([1], 1)),
+    ];
+    expect(parseHistoryRows(rows).map(gameKey)).toEqual([game([1], 1), game([2], 2)].map(gameKey));
+  });
+});
+
 describe('storage', () => {
-  it('saves finished games and reads them back', () => {
+  it('saves games and reads them back', () => {
     vi.stubGlobal('localStorage', memoryStorage());
     const finished = { id: 'game', photos: [], rounds: [round(5000), round(100), round(0)] };
-    recordFinishedGame(finished, new Date('2026-10-28T12:00:00Z'));
-    recordFinishedGame(finished, new Date('2026-10-29T12:00:00Z'));
+    saveHistory([
+      gameRecord(finished, new Date('2026-10-28T12:00:00Z')),
+      gameRecord(finished, new Date('2026-10-29T12:00:00Z')),
+    ]);
 
     const history = loadHistory();
     expect(history.map((g) => g.playedAt)).toEqual([
@@ -217,21 +269,22 @@ describe('storage', () => {
     expect(history[1]).toMatchObject({ rounds: 3, total: 5100, points: [5000, 100, 0] });
   });
 
-  it('reads corrupted storage as an empty history, and recovers on the next game', () => {
+  it('reads corrupted storage as an empty history, and recovers on the next save', () => {
     const storage = memoryStorage();
     vi.stubGlobal('localStorage', storage);
     storage.setItem('udelawhere-history', '{not json');
     expect(loadHistory()).toEqual([]);
 
-    recordFinishedGame({ id: 'game', photos: [], rounds: [round(42)] });
+    saveHistory([game([42])]);
     expect(loadHistory()).toHaveLength(1);
   });
 
-  it('clears the history', () => {
-    vi.stubGlobal('localStorage', memoryStorage());
-    recordFinishedGame({ id: 'game', photos: [], rounds: [round(42)] });
-    clearHistory();
-    expect(loadHistory()).toEqual([]);
+  it('removes the key when the history is empty', () => {
+    const storage = memoryStorage();
+    vi.stubGlobal('localStorage', storage);
+    saveHistory([game([42])]);
+    saveHistory([]);
+    expect(storage.getItem('udelawhere-history')).toBeNull();
   });
 
   it('never throws when storage is unavailable, as in private browsing', () => {
@@ -240,7 +293,7 @@ describe('storage', () => {
     };
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked, removeItem: blocked });
     expect(loadHistory()).toEqual([]);
-    expect(() => recordFinishedGame({ id: 'game', photos: [], rounds: [round(42)] })).not.toThrow();
-    expect(() => clearHistory()).not.toThrow();
+    expect(() => saveHistory([game([42])])).not.toThrow();
+    expect(() => saveHistory([])).not.toThrow();
   });
 });
