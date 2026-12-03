@@ -6,7 +6,8 @@ import SummaryMap from '../components/SummaryMap';
 import { formatDistance, formatPoints } from '../format';
 import { totalPoints, type RoundRecord } from '../game';
 import { isFinished } from '../gameState';
-import { bestStatus, loadHistory, type BestStatus } from '../history';
+import { bestStatus, type BestStatus } from '../history';
+import { currentHistory } from '../playerHistory';
 import { ROUTES } from '../routes';
 import { MAX_POINTS } from '../scoring';
 import { shareResult, shareText, siteUrl, type ShareOutcome } from '../share';
@@ -74,13 +75,13 @@ function ShareButton({ rounds }: { rounds: readonly RoundRecord[] }) {
 }
 
 /**
- * How this game compares with the player's earlier ones in the same mode, read once from this
- * browser's history. Undefined if the newest saved game isn't this one, such as when storage is
+ * How this game compares with the player's earlier ones in the same mode, read once from their
+ * history (their account's, if signed in). Undefined if the newest saved game isn't this one, such as when storage is
  * unavailable and nothing was saved.
  */
 function useBestStatus(rounds: readonly RoundRecord[]): BestStatus | undefined {
   const [status] = useState(() => {
-    const history = loadHistory();
+    const history = currentHistory();
     const latest = history.at(-1);
     const isThisGame =
       latest?.rounds === rounds.length &&

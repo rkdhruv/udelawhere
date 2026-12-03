@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
+import type { GameHistoryStore } from './history';
 import {
   cleanDisplayName,
   defaultDisplayName,
@@ -108,6 +109,14 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+/** The player's account right now, for code outside React. */
+export function currentAccount(): Account {
+  return account;
+}
+
+/** Calls `listener` whenever the account changes. Returns a function that stops it. */
+export const onAccountChange = subscribe;
+
 /** The account if the same player is still signed in, so a late reply can't land on someone else. */
 function signedInAs(userId: string): SignedIn | null {
   return account.status === 'signed-in' && account.userId === userId ? account : null;
@@ -116,6 +125,7 @@ function signedInAs(userId: string): SignedIn | null {
 interface Connection {
   supabase: SupabaseClient;
   profiles: ProfileStore;
+  games: GameHistoryStore;
 }
 
 let connection: Promise<Connection> | undefined;
@@ -123,9 +133,13 @@ let connection: Promise<Connection> | undefined;
 /** Loads supabase-js the first time it's needed and picks up any saved or returning sign-in. */
 function connect(): Promise<Connection> {
   connection ??= (async () => {
-    const { createSupabase, profileStore } = await import('./supabase');
+    const { createSupabase, gameHistoryStore, profileStore } = await import('./supabase');
     const supabase = createSupabase(SUPABASE_URL!, SUPABASE_KEY!, AUTH_STORAGE_KEY);
-    const connected = { supabase, profiles: profileStore(supabase) };
+    const connected = {
+      supabase,
+      profiles: profileStore(supabase),
+      games: gameHistoryStore(supabase),
+    };
 
     // Finishes the sign-in if Google just sent the player back, then reads the session.
     const { error } = await supabase.auth.initialize();
@@ -223,6 +237,11 @@ export async function accessToken(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** Where the signed-in player's games are saved (#67). Loads supabase-js if it isn't yet. */
+export async function accountGames(): Promise<GameHistoryStore> {
+  return (await connect()).games;
 }
 
 /** Signs out on this device only. The settings stay here, as a guest's would. */

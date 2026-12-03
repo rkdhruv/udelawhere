@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import AccountBar from '../components/AccountBar';
 import { formatPoints } from '../format';
-import { bestGames, clearHistory, loadHistory, perfectGames, recentGames } from '../history';
+import { useAccount } from '../account';
+import { bestGames, perfectGames, recentGames } from '../history';
 import { photoUrl, previewUrl } from '../locations';
+import { clearHistory, usePlayerHistory } from '../playerHistory';
 import { ROUTES } from '../routes';
 import { MAX_POINTS, PERFECT_RADIUS_M, scoreForDistance } from '../scoring';
 import { roundEmoji } from '../share';
@@ -37,15 +39,24 @@ function PerfectCount({ count }: { count: number }) {
   );
 }
 
-/** Best score per mode and the latest games, from this browser. Hidden until a game is finished. */
+/**
+ * Best score per mode and the latest games: from the account if signed in, else from this browser.
+ * Hidden until a game is finished.
+ */
 function YourGames() {
-  const [history, setHistory] = useState(loadHistory);
+  const history = usePlayerHistory();
+  const signedIn = useAccount().status === 'signed-in';
+  const [clearing, setClearing] = useState(false);
   if (history.length === 0) return null;
 
-  const clear = () => {
-    if (!window.confirm('Clear your best scores and recent games? This can’t be undone.')) return;
-    clearHistory();
-    setHistory([]);
+  const clear = async () => {
+    const where = signedIn ? ' from your account, on every device' : '';
+    const question = `Clear your best scores and recent games${where}? This can’t be undone.`;
+    if (!window.confirm(question)) return;
+    setClearing(true);
+    const cleared = await clearHistory();
+    setClearing(false);
+    if (!cleared) window.alert('Couldn’t clear your games. Check your connection and try again.');
   };
 
   return (
@@ -78,7 +89,7 @@ function YourGames() {
         ))}
       </ol>
 
-      <button type="button" className="home-clear" onClick={clear}>
+      <button type="button" className="home-clear" onClick={clear} disabled={clearing}>
         Clear history
       </button>
     </section>

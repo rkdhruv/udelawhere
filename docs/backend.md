@@ -57,6 +57,33 @@ Every table has row-level security, so the key alone can only do what the rules 
   and update only their own row; guests can't touch the table. The leaderboard (#58) shows display
   names through a view or function of its own, not by opening up `profiles`.
 
+### Saved games (#67)
+
+- A signed-in player's finished games are saved to their account, so Home's personal bests and
+  recent games, and the summary's "New personal best", are the same on every device. Guests keep
+  their games in this browser, as before.
+- They live in `game_history` (`supabase/migrations/20261203000000_game_history.sql`): one row per
+  game with when it ended, the round count, and the points per round. Players can read, add, and
+  delete only their own rows, and never change one. Deleting the account deletes them too.
+- The browser reports these games, so **they never count on the leaderboard**, which reads only
+  `games`. A signed-in player's game is in both tables: `games` as Supabase scored it, and
+  `game_history` as their own record. Keeping them apart means the leaderboard's rules never have
+  to trust anything the browser sends.
+- A game is told apart by when it ended, to the millisecond (the key is `(player, played_at)`), and
+  saving one already there is skipped, so a retry never makes a duplicate.
+- How the app keeps them in step (`src/playerHistory.ts`):
+  - **On sign-in** (and on each page load while signed in), the guest games in this browser are
+    saved to the account and move into it: they're uploaded once, and never to a second player who
+    signs in here later. Then the account's games from other devices are merged in, with the same
+    keep-rules as before (`MAX_GAMES`, never dropping a best or a perfect game).
+  - **A finished game** goes into the account's copy on this device at once, then is saved to
+    Supabase. Finishing never waits on Supabase: if saving fails, the game waits here and goes with
+    the next game or page load.
+  - **Signing out** takes the account's games off this device, unless some are still waiting to be
+    saved; those stay until that player signs in here again.
+  - **Clear history** on Home deletes a signed-in player's games from their account on every
+    device.
+
 ### Leaderboard
 
 - Only games scored by Supabase count. A score the browser reports is never trusted: the board

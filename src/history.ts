@@ -91,7 +91,12 @@ export function perfectGames(history: History, rounds: number): number {
  * so neither the bests nor the perfect-game counts ever go down.
  */
 export function addGame(history: History, game: GameRecord): History {
-  const next = [...history, game];
+  return trimHistory([...history, game]);
+}
+
+/** Drops the oldest games past MAX_GAMES, keeping every mode's best and every perfect game. */
+function trimHistory(history: History): History {
+  const next = [...history];
   const keep = new Set([...bestGames(next), ...next.filter(isPerfect)]);
   while (next.length > MAX_GAMES) {
     const oldest = next.findIndex((record) => !keep.has(record));
@@ -99,6 +104,69 @@ export function addGame(history: History, game: GameRecord): History {
     next.splice(oldest, 1);
   }
   return next;
+}
+
+/**
+ * What tells one game from another: when it ended, to the millisecond, written the same way
+ * whether it came from this browser or back from Supabase. One player can't finish two games at
+ * the same moment.
+ */
+export function gameKey({ playedAt }: Pick<GameRecord, 'playedAt'>): string {
+  return new Date(playedAt).toISOString();
+}
+
+/**
+ * Two histories as one, such as this browser's and the account's: each game once, oldest first,
+ * trimmed by the same rules as addGame.
+ */
+export function mergeHistories(a: History, b: History): History {
+  const byKey = new Map<string, GameRecord>();
+  for (const game of [...a, ...b]) {
+    if (!byKey.has(gameKey(game))) byKey.set(gameKey(game), { ...game, playedAt: gameKey(game) });
+  }
+  const merged = [...byKey.values()].sort((x, y) => x.playedAt.localeCompare(y.playedAt));
+  return trimHistory(merged);
+}
+
+/** A row of the `game_history` table, as Supabase returns it (the player aside). */
+export interface GameHistoryRow {
+  played_at: string;
+  rounds: number;
+  points: number[];
+}
+
+/** The row a game is saved as. The total isn't stored: it's always the sum of the points. */
+export function historyRow({ playedAt, rounds, points }: GameRecord): GameHistoryRow {
+  return { played_at: gameKey({ playedAt }), rounds, points };
+}
+
+/** Games from their rows, oldest first, skipping any that aren't valid in this build. */
+export function parseHistoryRows(rows: readonly GameHistoryRow[]): History {
+  return mergeHistories(
+    parseHistory(
+      rows.map((row) => ({
+        playedAt: typeof row.played_at === 'string' ? row.played_at : '',
+        rounds: row.rounds,
+        total: Array.isArray(row.points) ? row.points.reduce((sum, p) => sum + p, 0) : NaN,
+        points: row.points,
+      })),
+    ),
+    [],
+  );
+}
+
+/**
+ * Where a signed-in player's games are kept (#67): Supabase's `game_history` table in the app, an
+ * in-memory stand-in in tests. Only the player can read or change their own games, and none of
+ * them count on the leaderboard, since the browser reported them.
+ */
+export interface GameHistoryStore {
+  /** Every game saved to the account. */
+  list(userId: string): Promise<History>;
+  /** Saves games, skipping any already saved, so sending one twice is harmless. */
+  add(userId: string, games: History): Promise<void>;
+  /** Deletes every game saved to the account. */
+  clear(userId: string): Promise<void>;
 }
 
 /** What the summary says about the score, comparing the latest game with earlier ones. */
@@ -120,35 +188,34 @@ export function bestStatus(history: History): BestStatus {
   };
 }
 
-const STORAGE_KEY = 'udelawhere-history';
+/** Where a guest's games are kept in this browser. */
+export const GUEST_HISTORY_KEY = 'udelawhere-history';
 
-/** This browser's games. Empty when storage is unavailable, such as in private browsing. */
+/** Reads a value saved with writeStored. Null when nothing is there or storage is unavailable. */
+export function readStored(key: string): unknown {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Saves a value in localStorage, or removes it if null. Never throws. */
+export function writeStored(key: string, value: unknown) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // The game still counted; it just isn't remembered here.
+  }
+}
+
+/** A guest's games in this browser. Empty when storage is unavailable, as in private browsing. */
 export function loadHistory(): History {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return parseHistory(saved ? JSON.parse(saved) : null);
-  } catch {
-    return [];
-  }
+  return parseHistory(readStored(GUEST_HISTORY_KEY));
 }
 
-function saveHistory(history: History) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
-  } catch {
-    // The game still counted; it just isn't remembered.
-  }
-}
-
-/** Remembers a finished game. */
-export function recordFinishedGame(game: Game, now = new Date()) {
-  saveHistory(addGame(loadHistory(), gameRecord(game, now)));
-}
-
-export function clearHistory() {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Nothing could have been saved either.
-  }
+export function saveHistory(history: History) {
+  writeStored(GUEST_HISTORY_KEY, history.length > 0 ? history : null);
 }

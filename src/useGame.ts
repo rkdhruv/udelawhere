@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { loadGameServer } from './gameServer';
 import { isFinished, parseGame, type Game } from './gameState';
-import { recordFinishedGame } from './history';
+import { recordFinishedGame } from './playerHistory';
 import type { LatLng } from './scoring';
 import { loadSettings, type GameSettings } from './settings';
 import { recordPlaytestGuess } from './usePlaytest';
