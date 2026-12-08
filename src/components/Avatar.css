@@ -1,0 +1,21 @@
+/* Set --avatar-size where it's used; 2rem fits beside a 2.5rem button. */
+.avatar {
+  flex: none;
+  width: var(--avatar-size, 2rem);
+  height: var(--avatar-size, 2rem);
+  border: 2px solid var(--color-white);
+  border-radius: 50%;
+  background: var(--color-night-navy);
+  object-fit: cover;
+}
+
+/* The same circle with a letter, for a player without a photo. */
+.avatar-initial {
+  display: inline-grid;
+  place-items: center;
+  color: var(--color-white);
+  font-family: var(--font-sign);
+  font-size: calc(var(--avatar-size, 2rem) * 0.45);
+  font-weight: 800;
+  line-height: 1;
+}
