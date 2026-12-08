@@ -120,7 +120,70 @@ export function bestStatus(history: History): BestStatus {
   };
 }
 
+/**
+ * What the games dropped from history (past MAX_GAMES) added up to, per mode, so stats can still
+ * count every game: lifetime stats are the kept history plus these. Keyed by rounds per game.
+ */
+export type DroppedTotals = Partial<Record<number, ModeTotals>>;
+
+/** Sums over a mode's games. */
+export interface ModeTotals {
+  games: number;
+  /** Sum of the games' totals. */
+  points: number;
+  /** Rounds that scored full points. */
+  perfectRounds: number;
+}
+
+/** `totals` with `games` added in. */
+export function addToTotals(totals: DroppedTotals, games: readonly GameRecord[]): DroppedTotals {
+  const next = { ...totals };
+  for (const game of games) {
+    const mode = next[game.rounds] ?? { games: 0, points: 0, perfectRounds: 0 };
+    next[game.rounds] = {
+      games: mode.games + 1,
+      points: mode.points + game.total,
+      perfectRounds:
+        mode.perfectRounds + game.points.filter((points) => points === MAX_POINTS).length,
+    };
+  }
+  return next;
+}
+
+const isCount = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 0;
+
+function isModeTotals(value: unknown, rounds: number): value is ModeTotals {
+  if (typeof value !== 'object' || value === null) return false;
+  const { games, points, perfectRounds } = value as Partial<ModeTotals>;
+  return (
+    isCount(games) &&
+    isCount(points) &&
+    points <= games * rounds * MAX_POINTS &&
+    isCount(perfectRounds) &&
+    perfectRounds <= games * rounds
+  );
+}
+
+/** Dropped totals from storage, skipping any mode that doesn't add up. */
+export function parseDroppedTotals(saved: unknown): DroppedTotals {
+  if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) return {};
+  const totals: DroppedTotals = {};
+  for (const [key, value] of Object.entries(saved)) {
+    const rounds = Number(key);
+    if (Number.isInteger(rounds) && rounds > 0 && isModeTotals(value, rounds)) {
+      totals[rounds] = {
+        games: value.games,
+        points: value.points,
+        perfectRounds: value.perfectRounds,
+      };
+    }
+  }
+  return totals;
+}
+
 const STORAGE_KEY = 'udelawhere-history';
+const DROPPED_KEY = 'udelawhere-history-dropped';
 
 /** This browser's games. Empty when storage is unavailable, such as in private browsing. */
 export function loadHistory(): History {
@@ -132,6 +195,24 @@ export function loadHistory(): History {
   }
 }
 
+/** What this browser's dropped games added up to. Empty when none were dropped, or no storage. */
+export function loadDroppedTotals(): DroppedTotals {
+  try {
+    const saved = localStorage.getItem(DROPPED_KEY);
+    return parseDroppedTotals(saved ? JSON.parse(saved) : null);
+  } catch {
+    return {};
+  }
+}
+
+function saveDroppedTotals(totals: DroppedTotals) {
+  try {
+    localStorage.setItem(DROPPED_KEY, JSON.stringify(totals));
+  } catch {
+    // Stats will undercount the dropped games; nothing else depends on them.
+  }
+}
+
 function saveHistory(history: History) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
@@ -140,14 +221,25 @@ function saveHistory(history: History) {
   }
 }
 
-/** Remembers a finished game. */
+/**
+ * Remembers a finished game. Any games that drop out of history to make room are added to the
+ * dropped totals first, so stats keep counting them. Only games finished here go through this; a
+ * history merged in from elsewhere (#67) should not, or its drops would be counted twice.
+ */
 export function recordFinishedGame(game: Game, now = new Date()) {
-  saveHistory(addGame(loadHistory(), gameRecord(game, now)));
+  const history = loadHistory();
+  const record = gameRecord(game, now);
+  const next = addGame(history, record);
+  const dropped = [...history, record].filter((kept) => !next.includes(kept));
+  if (dropped.length > 0) saveDroppedTotals(addToTotals(loadDroppedTotals(), dropped));
+  saveHistory(next);
 }
 
+/** Forgets every game, and the totals of the ones already dropped. */
 export function clearHistory() {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(DROPPED_KEY);
   } catch {
     // Nothing could have been saved either.
   }

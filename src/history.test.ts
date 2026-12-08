@@ -3,13 +3,16 @@ import type { RoundRecord } from './game';
 import {
   MAX_GAMES,
   addGame,
+  addToTotals,
   bestGame,
   bestGames,
   bestStatus,
   clearHistory,
   gameRecord,
   isPerfect,
+  loadDroppedTotals,
   loadHistory,
+  parseDroppedTotals,
   parseHistory,
   perfectGames,
   recentGames,
@@ -175,6 +178,55 @@ describe('addGame', () => {
   });
 });
 
+describe('addToTotals', () => {
+  it('sums games, points, and perfect rounds per mode', () => {
+    const totals = addToTotals({}, [
+      game([5000, 100, 0]),
+      game([5000, 5000, 5000]),
+      game([10, 10, 10, 10, 10]),
+    ]);
+    expect(totals).toEqual({
+      3: { games: 2, points: 20100, perfectRounds: 4 },
+      5: { games: 1, points: 50, perfectRounds: 0 },
+    });
+  });
+
+  it('adds to what is already there without changing it', () => {
+    const before = { 3: { games: 1, points: 300, perfectRounds: 0 } };
+    expect(addToTotals(before, [game([100, 100, 100])])[3]).toEqual({
+      games: 2,
+      points: 600,
+      perfectRounds: 0,
+    });
+    expect(before[3]).toEqual({ games: 1, points: 300, perfectRounds: 0 });
+  });
+});
+
+describe('parseDroppedTotals', () => {
+  it('keeps modes that add up', () => {
+    const saved = { 3: { games: 2, points: 20100, perfectRounds: 4 } };
+    expect(parseDroppedTotals(saved)).toEqual(saved);
+  });
+
+  it('skips modes that could not have been played', () => {
+    expect(
+      parseDroppedTotals({
+        0: { games: 1, points: 0, perfectRounds: 0 },
+        x: { games: 1, points: 0, perfectRounds: 0 },
+        3: { games: 1, points: 15001, perfectRounds: 0 },
+        5: { games: 1, points: 0, perfectRounds: 6 },
+        10: { games: -1, points: 0, perfectRounds: 0 },
+      }),
+    ).toEqual({});
+  });
+
+  it('reads anything that is not an object as no totals', () => {
+    expect(parseDroppedTotals(null)).toEqual({});
+    expect(parseDroppedTotals([1, 2])).toEqual({});
+    expect(parseDroppedTotals('3')).toEqual({});
+  });
+});
+
 describe('bestStatus', () => {
   it('is a new best when the latest game beats every earlier game of its mode', () => {
     const history = [game([3000, 3000, 3000]), game([4000, 4000, 4000])];
@@ -227,11 +279,26 @@ describe('storage', () => {
     expect(loadHistory()).toHaveLength(1);
   });
 
-  it('clears the history', () => {
+  it('totals the games dropped past the limit, so none goes uncounted', () => {
     vi.stubGlobal('localStorage', memoryStorage());
-    recordFinishedGame({ locations: [], rounds: [round(42)] });
+    for (let i = 0; i < MAX_GAMES + 3; i++) {
+      recordFinishedGame({ locations: [], rounds: [round(100), round(i === 0 ? 5000 : 200)] });
+    }
+
+    expect(loadHistory()).toHaveLength(MAX_GAMES);
+    // The first game (5100) is the best, so it stays; the next three oldest (300 each) drop.
+    expect(loadDroppedTotals()).toEqual({ 2: { games: 3, points: 900, perfectRounds: 0 } });
+  });
+
+  it('clears the history and the dropped totals', () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    for (let i = 0; i < MAX_GAMES + 1; i++)
+      recordFinishedGame({ locations: [], rounds: [round(42)] });
+    expect(loadDroppedTotals()).not.toEqual({});
+
     clearHistory();
     expect(loadHistory()).toEqual([]);
+    expect(loadDroppedTotals()).toEqual({});
   });
 
   it('never throws when storage is unavailable, as in private browsing', () => {
@@ -240,6 +307,7 @@ describe('storage', () => {
     };
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked, removeItem: blocked });
     expect(loadHistory()).toEqual([]);
+    expect(loadDroppedTotals()).toEqual({});
     expect(() => recordFinishedGame({ locations: [], rounds: [round(42)] })).not.toThrow();
     expect(() => clearHistory()).not.toThrow();
   });

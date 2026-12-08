@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import AccountBar from '../components/AccountBar';
-import { formatPoints } from '../format';
+import { formatDay, formatPoints, roundsLabel } from '../format';
 import { bestGames, clearHistory, loadHistory, perfectGames, recentGames } from '../history';
 import { LOCATIONS, photoUrl, previewUrl } from '../locations';
 import { ROUTES } from '../routes';
@@ -19,11 +19,6 @@ const RINGS = [
   { meters: 200, radius: 74 },
   { meters: 500, radius: 98 },
 ].map((ring) => ({ ...ring, points: scoreForDistance(ring.meters) }));
-
-const roundsLabel = (rounds: number) => `${rounds} round${rounds === 1 ? '' : 's'}`;
-
-const formatDay = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 /** How many perfect games (every round full points) the player has had in a mode. */
 function PerfectCount({ count }: { count: number }) {
@@ -43,7 +38,8 @@ function YourGames() {
   if (history.length === 0) return null;
 
   const clear = () => {
-    if (!window.confirm('Clear your best scores and recent games? This can’t be undone.')) return;
+    if (!window.confirm('Clear your best scores, recent games, and stats? This can’t be undone.'))
+      return;
     clearHistory();
     setHistory([]);
   };
@@ -77,6 +73,10 @@ function YourGames() {
           </li>
         ))}
       </ol>
+
+      <Link to={ROUTES.stats} className="home-stats-link">
+        See all your stats
+      </Link>
 
       <button type="button" className="home-clear" onClick={clear}>
         Clear history

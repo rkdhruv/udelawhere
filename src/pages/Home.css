@@ -284,6 +284,27 @@
   letter-spacing: 0.1em;
 }
 
+/* Under the recent games, ahead of Clear history. */
+.home-stats-link {
+  display: block;
+  width: fit-content;
+  margin-top: 1rem;
+  color: var(--color-white);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.home-stats-link:hover {
+  color: var(--color-pin-gold);
+}
+
+.home-stats-link:focus-visible {
+  outline: 3px solid var(--color-white);
+  outline-offset: 3px;
+  border-radius: 0.125rem;
+}
+
 .home-clear {
   margin-top: 1.25rem;
   padding: 0.5rem 1rem;
