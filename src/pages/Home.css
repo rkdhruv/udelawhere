@@ -426,3 +426,28 @@
     transform: translate(-50%, -43%);
   }
 }
+
+/* Under the target, plain enough not to compete with Play. */
+.home-leaderboard {
+  display: inline-block;
+  margin-top: 1.5rem;
+  padding: 0.625rem 1.5rem;
+  border: 2px solid var(--color-white);
+  border-radius: 999px;
+  background: rgb(10 34 64 / 0.45);
+  color: var(--color-white);
+  font-family: var(--font-sign);
+  font-size: 1.125rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background-color 150ms ease-out;
+}
+
+.home-leaderboard:hover {
+  background: rgb(10 34 64 / 0.7);
+}
+
+.home-leaderboard:focus-visible {
+  outline: 3px solid var(--color-white);
+  outline-offset: 3px;
+}

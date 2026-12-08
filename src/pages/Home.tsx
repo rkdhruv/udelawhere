@@ -4,6 +4,7 @@ import AccountBar from '../components/AccountBar';
 import { useAccount } from '../account';
 import { formatDay, formatPoints, modeLabel } from '../format';
 import { bestGames, perfectGames, recentGames } from '../history';
+import { hasLeaderboard } from '../leaderboard';
 import { photoUrl, previewUrl } from '../locations';
 import { clearHistory, usePlayerHistory } from '../playerHistory';
 import { ROUTES } from '../routes';
@@ -173,6 +174,12 @@ export default function Home() {
             <span className="home-play-text">Play</span>
           </Link>
         </div>
+
+        {hasLeaderboard && (
+          <Link to={ROUTES.leaderboard} className="home-leaderboard">
+            <span aria-hidden="true">🏆 </span>Leaderboard
+          </Link>
+        )}
       </section>
 
       <YourGames />

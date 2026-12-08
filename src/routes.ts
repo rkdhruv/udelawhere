@@ -7,4 +7,5 @@ export const ROUTES = {
   summary: '/summary',
   profile: '/profile',
   stats: '/stats',
+  leaderboard: '/leaderboard',
 } as const;
