@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import type { GameHistoryStore } from './history';
 import {
+  avatarUrl,
   cleanDisplayName,
   defaultDisplayName,
   displayNameProblem,
@@ -32,8 +33,18 @@ export type Account =
   /** Checking a saved sign-in, or finishing one Google just sent the player back from. */
   | { status: 'loading' }
   | { status: 'guest'; problem?: string }
-  /** `profile` is missing until it loads, and stays missing if that fails (see `problem`). */
-  | { status: 'signed-in'; userId: string; email?: string; profile?: Profile; problem?: string };
+  /**
+   * `profile` is missing until it loads, and stays missing if that fails (see `problem`).
+   * `avatarUrl` is the player's Google photo, shown only to them.
+   */
+  | {
+      status: 'signed-in';
+      userId: string;
+      email?: string;
+      avatarUrl?: string;
+      profile?: Profile;
+      problem?: string;
+    };
 
 type SignedIn = Extract<Account, { status: 'signed-in' }>;
 
@@ -173,7 +184,7 @@ function show(connected: Connection, session: Session | null, problem?: string) 
   // The same player again: a refreshed token, or the same sign-in seen from another tab.
   if (signedInAs(userId)) return;
 
-  set({ status: 'signed-in', userId, email });
+  set({ status: 'signed-in', userId, email, avatarUrl: avatarUrl(user_metadata) });
   loadProfile(connected.profiles, userId, {
     displayName: defaultDisplayName(user_metadata),
     settings: loadSettings(),

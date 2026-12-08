@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { signIn, signOut, useAccount } from '../account';
+import { signIn, useAccount } from '../account';
 import { ROUTES } from '../routes';
+import Avatar from './Avatar';
 import './AccountBar.css';
 
 /** Google's "G", in its own colors, as its sign-in branding guidelines ask. */
@@ -66,16 +67,15 @@ export default function AccountBar() {
         </button>
       )}
 
+      {/* Signing out is on the Profile screen, one tap away, rather than a button here. */}
       {account.status === 'signed-in' && (
-        <>
-          <Link to={ROUTES.profile} className="account-name">
+        <Link to={ROUTES.profile} className="account-name">
+          <Avatar url={account.avatarUrl} name={account.profile?.displayName} />
+          <span className="account-name-text">
             <span className="visually-hidden">Profile: </span>
             {account.profile?.displayName ?? 'Profile'}
-          </Link>
-          <button type="button" className="account-sign-out" onClick={() => signOut()}>
-            Sign out
-          </button>
-        </>
+          </span>
+        </Link>
       )}
 
       {/* Always in the page, so screen readers announce a problem when it appears. */}

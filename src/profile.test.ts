@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  avatarInitial,
+  avatarUrl,
   cleanDisplayName,
   defaultDisplayName,
   DISPLAY_NAME_MAX,
@@ -83,6 +85,42 @@ describe('defaultDisplayName', () => {
     for (const metadata of [undefined, {}, { given_name: '   ' }, { given_name: 42 }]) {
       expect(defaultDisplayName(metadata)).toBe(FALLBACK_DISPLAY_NAME);
     }
+  });
+});
+
+describe('avatarUrl', () => {
+  const PHOTO = 'https://lh3.googleusercontent.com/a/ACg8ocJ=s96-c';
+
+  it('reads the photo Supabase copies from Google', () => {
+    expect(avatarUrl({ avatar_url: PHOTO, picture: 'https://example.com/other' })).toBe(PHOTO);
+    expect(avatarUrl({ picture: PHOTO })).toBe(PHOTO);
+  });
+
+  it('skips a value that is not an https URL', () => {
+    expect(avatarUrl({ avatar_url: 'http://example.com/a.png', picture: PHOTO })).toBe(PHOTO);
+    expect(avatarUrl({ avatar_url: 'not a url' })).toBeUndefined();
+    expect(avatarUrl({ avatar_url: 'javascript:alert(1)' })).toBeUndefined();
+  });
+
+  it('is undefined when there is no photo', () => {
+    for (const metadata of [undefined, {}, { avatar_url: '' }, { picture: 42 }]) {
+      expect(avatarUrl(metadata)).toBeUndefined();
+    }
+  });
+});
+
+describe('avatarInitial', () => {
+  it("capitalizes the name's first character", () => {
+    expect(avatarInitial('felix')).toBe('F');
+    expect(avatarInitial('  Ana')).toBe('A');
+  });
+
+  it('keeps an emoji whole', () => {
+    expect(avatarInitial('🐔 Hen')).toBe('🐔');
+  });
+
+  it('is empty for an empty name', () => {
+    expect(avatarInitial('')).toBe('');
   });
 });
 

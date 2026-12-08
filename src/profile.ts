@@ -55,6 +55,29 @@ export function defaultDisplayName(metadata: Record<string, unknown> | undefined
   return name || FALLBACK_DISPLAY_NAME;
 }
 
+/**
+ * The player's Google account photo, from the sign-in, or undefined if there's none to show.
+ * Supabase copies Google's `picture` claim into `avatar_url` too; either will do. Only the player
+ * sees it: it isn't saved in their profile or shown on the leaderboard.
+ */
+export function avatarUrl(metadata: Record<string, unknown> | undefined): string | undefined {
+  for (const key of ['avatar_url', 'picture']) {
+    const value = metadata?.[key];
+    if (typeof value !== 'string') continue;
+    try {
+      if (new URL(value).protocol === 'https:') return value;
+    } catch {
+      // Not a URL; try the other key.
+    }
+  }
+  return undefined;
+}
+
+/** The letter shown in place of a photo: the display name's first character, capitalized. */
+export function avatarInitial(displayName: string): string {
+  return ([...displayName.trim()][0] ?? '').toLocaleUpperCase();
+}
+
 /** A profile from its row, with any setting that isn't valid in this build back at its default. */
 export function parseProfile(row: ProfileRow): Profile {
   return { displayName: row.display_name, settings: parseSettings(row.settings) };

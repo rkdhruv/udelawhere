@@ -41,33 +41,25 @@
   height: 1.125rem;
 }
 
+/* The player's photo, then their name, which is cut short with an ellipsis if it's long. */
 .account-name {
-  max-width: 14rem;
-  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 16rem;
+  /* Keeps the name off the edge, now that it's the only thing in the bar. */
+  padding-right: 0.75rem;
   color: var(--color-white);
   font-weight: 750;
+}
+
+.account-name-text {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.account-sign-out {
-  height: 2.5rem;
-  padding: 0 1rem;
-  border: 2px solid rgb(255 255 255 / 0.6);
-  border-radius: 1.25rem;
-  background: none;
-  color: var(--color-white);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.account-sign-out:hover {
-  background: rgb(255 255 255 / 0.12);
-}
-
 .account-google:focus-visible,
-.account-sign-out:focus-visible,
 .account-name:focus-visible {
   outline: 3px solid var(--color-white);
   outline-offset: 2px;

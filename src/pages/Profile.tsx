@@ -1,6 +1,7 @@
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { saveDisplayName, signOut, useAccount } from '../account';
+import Avatar from '../components/Avatar';
 import { CLOSED, DELETED_DATA, deleteAccount, deleteStep } from '../deleteAccount';
 import { cleanDisplayName, DISPLAY_NAME_MAX, type Profile as PlayerProfile } from '../profile';
 import { ROUTES } from '../routes';
@@ -21,7 +22,12 @@ export default function Profile() {
       <h1>Profile</h1>
       {profile && account.status === 'signed-in' ? (
         // Keyed by player, so the form starts over if someone else signs in from another tab.
-        <ProfileForm key={account.userId} email={account.email} profile={profile} />
+        <ProfileForm
+          key={account.userId}
+          email={account.email}
+          avatarUrl={account.avatarUrl}
+          profile={profile}
+        />
       ) : (
         <p role="status">{problem ?? 'Loading your profile…'}</p>
       )}
@@ -39,7 +45,15 @@ export default function Profile() {
 
 type Status = { saved: boolean; message: string };
 
-function ProfileForm({ email, profile }: { email?: string; profile: PlayerProfile }) {
+function ProfileForm({
+  email,
+  avatarUrl,
+  profile,
+}: {
+  email?: string;
+  avatarUrl?: string;
+  profile: PlayerProfile;
+}) {
   const [name, setName] = useState(profile.displayName);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<Status>();
@@ -48,7 +62,12 @@ function ProfileForm({ email, profile }: { email?: string; profile: PlayerProfil
 
   return (
     <>
-      {email && <p className="profile-email">Signed in with Google as {email}.</p>}
+      <div className="profile-account">
+        <Avatar url={avatarUrl} name={profile.displayName} className="profile-avatar" />
+        <p className="profile-email">
+          {email ? `Signed in with Google as ${email}.` : 'Signed in with Google.'}
+        </p>
+      </div>
       <form
         className="profile-form"
         onSubmit={async (event) => {
