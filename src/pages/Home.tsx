@@ -177,7 +177,7 @@ export default function Home() {
 
         {hasLeaderboard && (
           <Link to={ROUTES.leaderboard} className="home-leaderboard">
-            <span aria-hidden="true">🏆 </span>Leaderboard
+            Leaderboard
           </Link>
         )}
       </section>
