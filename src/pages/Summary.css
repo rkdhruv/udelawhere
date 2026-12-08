@@ -245,6 +245,15 @@
   text-align: center;
 }
 
+/* Under the share status, about why this game isn't on the leaderboard. */
+.summary-board-note {
+  flex-basis: 100%;
+  order: 2;
+  margin: 0;
+  color: var(--color-fog);
+  text-align: center;
+}
+
 /* Rolling numbers: the invisible final value and the counting value share one grid cell. */
 
 .summary-rolling {
