@@ -1,0 +1,222 @@
+.leaderboard {
+  font-family: var(--font-sign);
+}
+
+.leaderboard h1 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(2rem, 9vw, 3rem);
+  font-weight: 850;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.leaderboard-intro {
+  margin: 0 0 1.5rem;
+  color: var(--color-fog);
+}
+
+/* 3, 5, and 10 rounds as one row of tabs-like choices. The radio fills its label, invisible. */
+.leaderboard-picker {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border: 0;
+}
+
+.leaderboard-picker legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--color-fog);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.leaderboard-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.leaderboard-choice {
+  position: relative;
+  padding: 0.625rem 0.5rem;
+  border: 2px solid rgb(255 255 255 / 0.35);
+  border-radius: 0.5rem;
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.leaderboard-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.leaderboard-choice:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.leaderboard-choice:has(input:checked) {
+  border-color: var(--color-pin-gold);
+  background: var(--color-pin-gold);
+  color: var(--color-night-navy);
+}
+
+.leaderboard-choice:has(input:focus-visible) {
+  outline: 3px solid var(--color-white);
+  outline-offset: 2px;
+}
+
+.leaderboard-message {
+  margin: 2rem 0;
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.leaderboard-message p {
+  margin: 0 0 1rem;
+}
+
+.leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard-table th,
+.leaderboard-table td {
+  padding: 0.625rem 0.5rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.2);
+  text-align: left;
+}
+
+.leaderboard-table thead th {
+  color: var(--color-fog);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.leaderboard-rank {
+  width: 3.5rem;
+}
+
+/* The top three get a round badge in medal colors; the rest just the number in the same spot. */
+.leaderboard-rank span {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-weight: 850;
+}
+
+.leaderboard-medal {
+  border-radius: 50%;
+  color: var(--color-night-navy);
+}
+
+.leaderboard-gold {
+  background: var(--color-pin-gold);
+}
+
+.leaderboard-silver {
+  background: #d4dbe3;
+}
+
+.leaderboard-bronze {
+  background: #e0a06a;
+}
+
+.leaderboard-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.leaderboard-table tbody tr:first-child .leaderboard-name,
+.leaderboard-table tbody tr:first-child .leaderboard-number {
+  font-size: 1.25rem;
+}
+
+.leaderboard-number {
+  font-weight: 800;
+}
+
+.leaderboard-table .leaderboard-number {
+  text-align: right;
+}
+
+.leaderboard-date {
+  width: 5rem;
+  color: var(--color-fog);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.leaderboard-table .leaderboard-date {
+  text-align: right;
+}
+
+.leaderboard-you {
+  background: rgb(255 210 0 / 0.16);
+  box-shadow: inset 4px 0 var(--color-pin-gold);
+}
+
+.leaderboard-you-tag {
+  margin-left: 0.375rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--color-pin-gold);
+  color: var(--color-night-navy);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+/* Room kept for the note, so the page doesn't jump when a refresh fails. */
+.leaderboard-stale {
+  min-height: 1.5em;
+  margin: 0.5rem 0 0;
+  color: var(--color-pin-gold);
+  font-size: 0.9375rem;
+}
+
+.leaderboard-join {
+  margin: 1.5rem 0 0;
+}
+
+/* A text button that reads as a link. */
+.leaderboard-sign-in {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-white);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.leaderboard-sign-in:focus-visible {
+  outline: 3px solid var(--color-white);
+  outline-offset: 2px;
+}
+
+.leaderboard-nav {
+  align-items: center;
+  margin-top: 2rem;
+}
+
+/* Narrow phones: the date goes, so names keep room. */
+@media (width < 24rem) {
+  .leaderboard-date {
+    display: none;
+  }
+}

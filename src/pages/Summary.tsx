@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate } from 'react-router';
+import { useAccount } from '../account';
 import { stepProgress, useAnimationClock } from '../animation';
 import Confetti from '../components/Confetti';
 import SummaryMap from '../components/SummaryMap';
@@ -8,6 +9,7 @@ import { formatDistance, formatPoints } from '../format';
 import { totalPoints, type RoundRecord } from '../game';
 import { isFinished } from '../gameState';
 import { bestStatus, type BestStatus } from '../history';
+import { boardNote, hasLeaderboard } from '../leaderboard';
 import { currentHistory } from '../playerHistory';
 import { ROUTES } from '../routes';
 import { MAX_POINTS } from '../scoring';
@@ -175,6 +177,8 @@ function FinalScore({
   const possible = rounds.length * MAX_POINTS;
   const done = elapsedMs >= endMs;
   const best = useBestStatus(rounds, difficulty);
+  const signedIn = useAccount().status === 'signed-in';
+  const note = boardNote(rounds.length, difficulty, signedIn);
   // Once the total has landed, so skipping to the end celebrates right away.
   const celebrate = done && best?.isNewBest === true;
 
@@ -302,9 +306,15 @@ function FinalScore({
             Play again
           </Link>
           <ShareButton rounds={rounds} difficulty={difficulty} />
+          {hasLeaderboard && (
+            <Link to={`${ROUTES.leaderboard}?rounds=${rounds.length}`} className="summary-button">
+              Leaderboard
+            </Link>
+          )}
           <Link to={ROUTES.home} className="summary-button">
             Home
           </Link>
+          {hasLeaderboard && note && <p className="summary-board-note">{note}</p>}
         </nav>
       </section>
     </main>

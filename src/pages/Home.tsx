@@ -5,6 +5,7 @@ import { formatPoints } from '../format';
 import { useAccount } from '../account';
 import { DIFFICULTY_NAMES } from '../difficulty';
 import { bestGames, perfectGames, recentGames, type Mode } from '../history';
+import { hasLeaderboard } from '../leaderboard';
 import { photoUrl, previewUrl } from '../locations';
 import { clearHistory, usePlayerHistory } from '../playerHistory';
 import { ROUTES } from '../routes';
@@ -181,6 +182,12 @@ export default function Home() {
             <span className="home-play-text">Play</span>
           </Link>
         </div>
+
+        {hasLeaderboard && (
+          <Link to={ROUTES.leaderboard} className="home-leaderboard">
+            <span aria-hidden="true">🏆 </span>Leaderboard
+          </Link>
+        )}
       </section>
 
       <YourGames />

@@ -3,6 +3,7 @@ import PlaytestBar from './components/PlaytestBar';
 import { ROUTES } from './routes';
 import Game from './pages/Game';
 import Home from './pages/Home';
+import Leaderboard from './pages/Leaderboard';
 import NotFound from './pages/NotFound';
 import Profile from './pages/Profile';
 import RoundResult from './pages/RoundResult';
@@ -20,6 +21,7 @@ export default function App() {
         <Route path={ROUTES.roundResult} element={<RoundResult />} />
         <Route path={ROUTES.summary} element={<Summary />} />
         <Route path={ROUTES.profile} element={<Profile />} />
+        <Route path={ROUTES.leaderboard} element={<Leaderboard />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </>
