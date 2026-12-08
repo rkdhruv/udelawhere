@@ -83,6 +83,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A difficulty's name, in the place of a round choice's number. */
+.settings-choice-name {
+  font-size: 1.5rem;
+  font-weight: 850;
+  line-height: 1.2;
+}
+
 .settings-choice-label {
   font-weight: 700;
 }

@@ -1,32 +1,43 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { rememberSettings } from '../account';
-import { LOCATIONS } from '../locations';
+import { DIFFICULTY_NAMES, type Difficulty } from '../difficulty';
 import { ROUTES } from '../routes';
-import { loadSettings, roundOptions, type GameSettings } from '../settings';
+import {
+  difficultyOptions,
+  loadSettings,
+  playableSettings,
+  roundOptions,
+  type GameSettings,
+} from '../settings';
 import { startGame } from '../useGame';
 import './Settings.css';
 
-const ROUND_OPTIONS = roundOptions(LOCATIONS.length);
+/** How many spots each difficulty has, counted when the app was built. */
+const POOL_SIZES = __DIFFICULTY_SPOTS__;
+const DIFFICULTY_OPTIONS = difficultyOptions(POOL_SIZES);
 
-/** The largest choice still on offer, which plays every location there is. */
-const MOST_ROUNDS = ROUND_OPTIONS.filter((option) => option.available).at(-1)!.rounds;
+const DIFFICULTY_HINTS: Record<Difficulty, string> = {
+  easy: 'The easiest third',
+  mixed: 'Every spot',
+  hard: 'The hardest third',
+};
 
-/** Remembered settings, with a choice that is no longer on offer moved to one that plays the same. */
-function initialSettings(): GameSettings {
-  const settings = loadSettings();
-  const option = ROUND_OPTIONS.find((option) => option.rounds === settings.rounds);
-  return option?.available ? settings : { ...settings, rounds: MOST_ROUNDS };
-}
+/** "locations", or "easy locations", for the notes under the round choices. */
+const spotsOf = (difficulty: Difficulty) =>
+  difficulty === 'mixed' ? 'locations' : `${DIFFICULTY_NAMES[difficulty].toLowerCase()} locations`;
 
 /** Chosen before each game from Home. Play again on the summary reuses the remembered choice. */
 export default function Settings() {
   const navigate = useNavigate();
-  const [settings, setSettings] = useState(initialSettings);
+  // A remembered choice that's no longer on offer moves to one that plays the same.
+  const [settings, setSettings] = useState(() => playableSettings(loadSettings(), POOL_SIZES));
+  const roundChoices = roundOptions(POOL_SIZES[settings.difficulty]);
 
   const choose = (next: GameSettings) => {
-    setSettings(next);
-    rememberSettings(next);
+    const playable = playableSettings(next, POOL_SIZES);
+    setSettings(playable);
+    rememberSettings(playable);
   };
 
   return (
@@ -37,14 +48,36 @@ export default function Settings() {
         onSubmit={(event) => {
           event.preventDefault();
           rememberSettings(settings);
-          startGame(settings);
+          void startGame(settings);
           navigate(ROUTES.game);
         }}
       >
         <fieldset className="settings-group">
+          <legend>Difficulty</legend>
+          <div className="settings-choices">
+            {DIFFICULTY_OPTIONS.map(({ difficulty, available }) => (
+              <label key={difficulty} className="settings-choice">
+                <input
+                  type="radio"
+                  name="difficulty"
+                  value={difficulty}
+                  checked={settings.difficulty === difficulty}
+                  disabled={!available}
+                  onChange={() => choose({ ...settings, difficulty })}
+                />
+                <span className="settings-choice-name">{DIFFICULTY_NAMES[difficulty]}</span>
+                <span className="settings-choice-note">
+                  {available ? DIFFICULTY_HINTS[difficulty] : 'Needs more playtests'}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="settings-group">
           <legend>Rounds per game</legend>
           <div className="settings-choices">
-            {ROUND_OPTIONS.map(({ rounds, plays, available }) => (
+            {roundChoices.map(({ rounds, plays, available }) => (
               <label key={rounds} className="settings-choice">
                 <input
                   type="radio"
@@ -57,10 +90,14 @@ export default function Settings() {
                 <span className="settings-choice-rounds">{rounds}</span>
                 <span className="settings-choice-label">rounds</span>
                 {!available ? (
-                  <span className="settings-choice-note">Needs more locations</span>
+                  <span className="settings-choice-note">
+                    Needs more {spotsOf(settings.difficulty)}
+                  </span>
                 ) : (
                   plays < rounds && (
-                    <span className="settings-choice-note">Plays all {plays} locations</span>
+                    <span className="settings-choice-note">
+                      Plays all {plays} {spotsOf(settings.difficulty)}
+                    </span>
                   )
                 )}
               </label>

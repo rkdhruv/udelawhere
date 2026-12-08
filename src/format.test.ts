@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDay, formatDistance, formatPoints, roundsLabel } from './format';
+import { formatDay, formatDistance, formatPoints, modeLabel, roundsLabel } from './format';
 
 describe('formatPoints', () => {
   it('groups thousands', () => {
@@ -36,6 +36,14 @@ describe('roundsLabel', () => {
   it('says round for one and rounds for more', () => {
     expect(roundsLabel(1)).toBe('1 round');
     expect(roundsLabel(5)).toBe('5 rounds');
+  });
+});
+
+describe('modeLabel', () => {
+  it('names the difficulty unless it is Mixed', () => {
+    expect(modeLabel({ rounds: 5, difficulty: 'mixed' })).toBe('5 rounds');
+    expect(modeLabel({ rounds: 3, difficulty: 'easy' })).toBe('3 rounds, Easy');
+    expect(modeLabel({ rounds: 10, difficulty: 'hard' })).toBe('10 rounds, Hard');
   });
 });
 

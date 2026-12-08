@@ -57,18 +57,117 @@ Every table has row-level security, so the key alone can only do what the rules 
   and update only their own row; guests can't touch the table. The leaderboard (#58) shows display
   names through a view or function of its own, not by opening up `profiles`.
 
+### Saved games (#67)
+
+- A signed-in player's finished games are saved to their account, so Home's personal bests and
+  recent games, and the summary's "New personal best", are the same on every device. Guests keep
+  their games in this browser, as before.
+- They live in `game_history` (`supabase/migrations/20261203000000_game_history.sql`): one row per
+  game with when it ended, the round count, and the points per round. Players can read, add, and
+  delete only their own rows, and never change one. Deleting the account deletes them too.
+- The browser reports these games, so **they never count on the leaderboard**, which reads only
+  `games`. A signed-in player's game is in both tables: `games` as Supabase scored it, and
+  `game_history` as their own record. Keeping them apart means the leaderboard's rules never have
+  to trust anything the browser sends.
+- A game is told apart by when it ended, to the millisecond (the key is `(player, played_at)`), and
+  saving one already there is skipped, so a retry never makes a duplicate.
+- How the app keeps them in step (`src/playerHistory.ts`):
+  - **On sign-in** (and on each page load while signed in), the guest games in this browser are
+    saved to the account and move into it: they're uploaded once, and never to a second player who
+    signs in here later. Then the account's games from other devices are merged in, with the same
+    keep-rules as before (`MAX_GAMES`, never dropping a best or a perfect game).
+  - **A finished game** goes into the account's copy on this device at once, then is saved to
+    Supabase. Finishing never waits on Supabase: if saving fails, the game waits here and goes with
+    the next game or page load.
+  - **Signing out** takes the account's games off this device, unless some are still waiting to be
+    saved; those stay until that player signs in here again.
+  - **Clear history** on Home deletes a signed-in player's games from their account on every
+    device.
+
 ### Leaderboard
 
-- Only games scored by Supabase count. A score the browser reports is never trusted.
-- Games of 3, 5, and 10 rounds are ranked separately, since their totals don't compare.
-- Only signed-in players appear; guests see the board but aren't on it.
+- Only games scored by Supabase count. A score the browser reports is never trusted: the board
+  reads the `games` table, which only `start_game` and `submit_guess` write.
+- Games of 3, 5, and 10 rounds are ranked separately, since their totals don't compare. A game cut
+  short because there weren't enough spots is on no board.
+- Only Mixed games are ranked (#69). Easy and Hard play a third of the spots each, so their totals
+  don't compare with everyone else's.
+- Only signed-in players appear, each once, with their best game; guests see the board but aren't
+  on it. Equal totals share a rank and are listed by who reached them first.
+- `leaderboard(round_count, max_rows)` (`supabase/migrations/20261117000001_leaderboard.sql`)
+  returns the top 20 by default, with each player's display name, total, when they reached it, and
+  `is_you` for the player asking. Anyone can call it; it shows nothing else from `profiles`.
+- In the app, `fetchLeaderboard(rounds)` in `src/leaderboard.ts` calls it, and `hasLeaderboard`
+  says whether this build has one (only with a Supabase project).
+
+### Difficulty (#69)
+
+- Settings offers Easy, Mixed, and Hard. Mixed plays every spot, as games always have, and is the
+  default. Easy plays the easiest third of the spots and Hard the hardest third, by each spot's
+  `expectedScore` from the team's playtests (#59; how to record them is in the README).
+- Only spots with at least 5 playtest guesses (`MIN_PLAYS`) count. Every other spot, and the middle
+  third, plays only in Mixed. Until the playtests measure at least three spots, Easy and Hard have
+  none and are greyed out in Settings ("Needs more playtests"). A round choice a difficulty can't
+  fill is greyed out the same way ("Needs more easy locations").
+- The split is worked out in one place, `src/difficulty.ts`, and used three times: by the browser's
+  own game server (`src/localGames.ts`), by the build for the counts Settings shows
+  (`__DIFFICULTY_SPOTS__` in `vite.config.ts`), and by `npm run db:locations`, which writes each
+  spot's `difficulty` (`easy`, `hard`, or null) into Supabase's `locations` table for `start_game`.
+  So after new playtests, run `npm run playtests`, commit, and **run `db:locations` again**, or
+  Supabase keeps the old split.
+- Every game records its difficulty: `games.difficulty`, the saved game in `game_history`, and the
+  game in the browser. Personal bests are kept per rounds and difficulty ("5 rounds, Easy" on Home),
+  and the summary and share text say which difficulty was played.
+- Schema: `supabase/migrations/20261203000002_difficulty.sql`.
 
 ### Hiding answers (#31)
 
-- Location coordinates move into a Supabase table that players can't read.
-- A server function starts each game and hands back photos only. Another scores each guess and only
-  then returns that round's answer.
-- Photo file names served to players stop describing the spot.
+- The answers live in Supabase's `locations` table, which players can't read. The browser plays
+  through two database functions (`supabase/migrations/20261117000000_games.sql`):
+  - `start_game(round_count, difficulty)` picks the spots and returns, for each round, only the
+    photo's random file name, its compass heading, and its tile levels. `difficulty` is `easy`,
+    `mixed` (the default), or `hard`; see "Difficulty" below.
+  - `submit_guess(game_id, round_number, guess_lat, guess_lng)` scores a guess and only then
+    returns that round's spot, name and coordinates. Rounds go in order, each is scored once (asking
+    again returns the same result), and a signed-in player's game takes guesses only from them.
+- The scoring there matches `src/scoring.ts`; `npm run test:db` checks it against values from the
+  app's own functions.
+- The app calls the functions with plain `fetch` (`src/supabaseGames.ts`), so guests still never
+  download supabase-js. A build with the two `VITE_SUPABASE_*` variables plays only this way, and
+  leaves `data/locations.json` out of the bundle entirely (`src/gameServer.ts`). A build without
+  them (local dev, CI checks) plays from `data/locations.json` in the browser as before.
+- Photo file names served to players are random, so they don't describe the spot either.
+- What's still open to a determined player is under "Weak spots" in `docs/decisions.md`.
+
+### What we store, and deleting it (#68)
+
+What Supabase keeps about a signed-in player, all of it tied to their Supabase Auth user:
+
+| What                                                     | Where                                           | Who can see it                                               |
+| -------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------ |
+| Google email, name, and sign-in details                  | Supabase Auth (`auth.users`, `auth.identities`) | Only the team, in the Supabase dashboard                     |
+| Display name and settings                                | `profiles`                                      | The player; the display name is on the leaderboard           |
+| Games Supabase scored: spots, guesses, distances, points | `games`, `game_rounds`                          | Nobody through the app; the best total is on the leaderboard |
+| Saved games: when each ended, and points per round       | `game_history`                                  | The player                                                   |
+
+Guests' games are scored in `games` too, with no player, so nothing ties them to a person.
+
+**Deleting an account.** _Delete account_ on the Profile screen calls `delete_account()`
+(`supabase/migrations/20261203000001_delete_account.sql`), which deletes the caller's Supabase
+Auth user. Every table above references `auth.users` with `on delete cascade`, so the profile,
+scored games (and so the leaderboard entry), and saved games all go in the same transaction. If it
+fails, nothing is deleted and the player stays signed in. Only a signed-in player can call it, and
+only for themselves; the browser can't delete Auth users on its own.
+
+Afterwards the app forgets the account on this device and signs out, and the player plays on as a
+guest. The confirmation lets them keep their games in this browser as a guest's; otherwise those
+are cleared too. Settings stay on the device, as after any sign-out. Signing in with Google again
+later starts a new, empty account.
+
+A team member can also delete a player by hand, such as when asked by email: _Authentication_ >
+_Users_ in the Supabase dashboard, then _Delete user_ on their row. The same cascade applies. Any
+new table that stores something about a player must reference `auth.users` with `on delete cascade`
+too, and be added to the table above.
 
 ## Setting up the Supabase project
 
@@ -94,6 +193,15 @@ Done once per project. Run the SQL in `supabase/migrations/` in order, then:
    under _Settings_ > _Secrets and variables_ > _Actions_ > _Variables_ (GitHub Pages), and on
    GitLab under _Settings_ > _CI/CD_ > _Variables_ (GitLab Pages). Never use the secret key in the
    app.
+5. **Locations.** Run `npm run --silent db:locations | pbcopy` and paste the output into the
+   SQL editor. It loads `data/locations.json` and `data/tiles.json` into the `locations` table, and
+   is safe to run again: do so whenever locations are added or changed, or after new playtests,
+   or new spots won't come up in games and Easy and Hard keep their old spots. Spots no longer in the file are turned off, not deleted, so old games keep their
+   answers.
+
+The database tests (`npm run test:db`) run the migrations on a throwaway Postgres with a stand-in
+for Supabase's roles and `auth.uid()` (`supabase/tests/supabase-shim.sql`). They need Postgres
+installed (`brew install postgresql@16`); CI runs them in the `db` job.
 
 ## Still open
 

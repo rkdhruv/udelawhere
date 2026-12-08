@@ -1,3 +1,4 @@
+import { DIFFICULTY_NAMES, type Difficulty } from './difficulty';
 import { formatPoints } from './format';
 import { totalPoints, type RoundRecord } from './game';
 import { MAX_POINTS, scoreForDistance } from './scoring';
@@ -17,14 +18,19 @@ export function roundEmoji(points: number): string {
 }
 
 /**
- * The text players share, like Wordle's: the total, one square per round, and a link to play.
- * Never names a location or gives coordinates, so it can't spoil a round for anyone else.
+ * The text players share, like Wordle's: the difficulty and total, one square per round, and a
+ * link to play. Never names a location or gives coordinates, so it can't spoil a round for anyone
+ * else.
  */
-export function shareText(rounds: readonly RoundRecord[], url: string): string {
+export function shareText(
+  rounds: readonly RoundRecord[],
+  difficulty: Difficulty,
+  url: string,
+): string {
   const total = formatPoints(totalPoints(rounds));
   const possible = formatPoints(rounds.length * MAX_POINTS);
   return [
-    `UDelaWhere ${total} / ${possible}`,
+    `UDelaWhere (${DIFFICULTY_NAMES[difficulty]}) ${total} / ${possible}`,
     rounds.map((round) => roundEmoji(round.points)).join(''),
     url,
   ].join('\n');

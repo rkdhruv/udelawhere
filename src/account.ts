@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
+import type { GameHistoryStore } from './history';
 import {
   cleanDisplayName,
   defaultDisplayName,
@@ -108,6 +109,14 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+/** The player's account right now, for code outside React. */
+export function currentAccount(): Account {
+  return account;
+}
+
+/** Calls `listener` whenever the account changes. Returns a function that stops it. */
+export const onAccountChange = subscribe;
+
 /** The account if the same player is still signed in, so a late reply can't land on someone else. */
 function signedInAs(userId: string): SignedIn | null {
   return account.status === 'signed-in' && account.userId === userId ? account : null;
@@ -116,6 +125,7 @@ function signedInAs(userId: string): SignedIn | null {
 interface Connection {
   supabase: SupabaseClient;
   profiles: ProfileStore;
+  games: GameHistoryStore;
 }
 
 let connection: Promise<Connection> | undefined;
@@ -123,9 +133,13 @@ let connection: Promise<Connection> | undefined;
 /** Loads supabase-js the first time it's needed and picks up any saved or returning sign-in. */
 function connect(): Promise<Connection> {
   connection ??= (async () => {
-    const { createSupabase, profileStore } = await import('./supabase');
+    const { createSupabase, gameHistoryStore, profileStore } = await import('./supabase');
     const supabase = createSupabase(SUPABASE_URL!, SUPABASE_KEY!, AUTH_STORAGE_KEY);
-    const connected = { supabase, profiles: profileStore(supabase) };
+    const connected = {
+      supabase,
+      profiles: profileStore(supabase),
+      games: gameHistoryStore(supabase),
+    };
 
     // Finishes the sign-in if Google just sent the player back, then reads the session.
     const { error } = await supabase.auth.initialize();
@@ -150,6 +164,8 @@ function connect(): Promise<Connection> {
 
 function show(connected: Connection, session: Session | null, problem?: string) {
   if (!session) {
+    // Already a guest, such as after signOut: keep what it told the player.
+    if (account.status === 'guest' && !problem) return;
     set({ status: 'guest', problem });
     return;
   }
@@ -209,8 +225,44 @@ export async function signIn(): Promise<boolean> {
   }
 }
 
-/** Signs out on this device only. The settings stay here, as a guest's would. */
-export async function signOut() {
+/**
+ * The signed-in player's access token for calls to Supabase, or null for a guest. Never loads
+ * supabase-js for a guest.
+ */
+export async function accessToken(): Promise<string | null> {
+  if (account.status !== 'signed-in' && account.status !== 'loading') return null;
+  try {
+    const { supabase } = await connect();
+    // Refreshes the token first if it has expired.
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Where the signed-in player's games are saved (#67). Loads supabase-js if it isn't yet. */
+export async function accountGames(): Promise<GameHistoryStore> {
+  return (await connect()).games;
+}
+
+/**
+ * Deletes the signed-in player's Supabase Auth user, and with it everything stored about them
+ * (supabase/migrations/20261203000001_delete_account.sql). Throws if that failed, in which case
+ * nothing was deleted. Doesn't sign out: see deleteAccount in deleteAccount.ts.
+ */
+export async function deleteSupabaseUser(): Promise<void> {
+  if (account.status !== 'signed-in') throw new Error('Nobody is signed in.');
+  const { supabase } = await connect();
+  const { error } = await supabase.rpc('delete_account');
+  if (error) throw error;
+}
+
+/**
+ * Signs out on this device only. The settings stay here, as a guest's would. `message` is shown
+ * at the top of Home afterwards, such as to say the account was deleted.
+ */
+export async function signOut(message?: string) {
   try {
     const { supabase } = await connect();
     // Removes the session here before telling Supabase, so it works offline too.
@@ -218,7 +270,7 @@ export async function signOut() {
   } catch {
     // Only telling Supabase failed; this device is signed out either way.
   }
-  set({ status: 'guest' });
+  set({ status: 'guest', problem: message });
 }
 
 /** Remembers settings on this device and, for a signed-in player, in their profile. */

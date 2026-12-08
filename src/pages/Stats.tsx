@@ -1,8 +1,9 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
+import { useAccount } from '../account';
 import TrendChart from '../components/TrendChart';
-import { formatDay, formatPoints, roundsLabel } from '../format';
-import { loadDroppedTotals, loadHistory } from '../history';
+import { formatDay, formatPoints, modeLabel } from '../format';
+import { MAX_GAMES } from '../history';
+import { usePlayerHistory } from '../playerHistory';
 import { ROUTES } from '../routes';
 import {
   percent,
@@ -46,7 +47,7 @@ function TrendTable({ points }: { points: readonly TrendPoint[] }) {
               <td>
                 <time dateTime={point.playedAt}>{formatDay(point.playedAt)}</time>
               </td>
-              <td>{roundsLabel(point.rounds)}</td>
+              <td>{modeLabel(point)}</td>
               <td>{formatPoints(point.total)}</td>
               <td>{formatPoints(point.perRound)}</td>
             </tr>
@@ -58,13 +59,14 @@ function TrendTable({ points }: { points: readonly TrendPoint[] }) {
 }
 
 /**
- * Games played, averages, bests, perfect rounds, and the trend of recent games, from this browser's
- * history. Linked from Home and the profile.
+ * Games played, averages, bests, perfect rounds, and the trend of recent games, from the same
+ * history as Home: the account's when signed in, else this browser's. Linked from Home and the
+ * profile.
  */
 export default function Stats() {
-  const [history] = useState(loadHistory);
-  const [dropped] = useState(loadDroppedTotals);
-  const stats = playerStats(history, dropped);
+  const history = usePlayerHistory();
+  const signedIn = useAccount().status === 'signed-in';
+  const stats = playerStats(history);
   const trend = recentTrend(history);
 
   return (
@@ -82,7 +84,13 @@ export default function Stats() {
         </section>
       ) : (
         <>
-          <p className="stats-lead">Every game you&rsquo;ve finished in this browser.</p>
+          <p className="stats-lead">
+            {signedIn
+              ? 'Your games from every device you’ve signed in on.'
+              : 'Every game you’ve finished in this browser.'}
+            {stats.capped &&
+              ` Based on the ${MAX_GAMES} games kept: your latest, plus every best and perfect game.`}
+          </p>
 
           <dl className="stats-overview">
             <div>
@@ -103,11 +111,11 @@ export default function Stats() {
           </dl>
 
           <section aria-labelledby="stats-modes">
-            <h2 id="stats-modes">By game length</h2>
+            <h2 id="stats-modes">By game type</h2>
             <ul className="stats-modes">
               {stats.modes.map((mode) => (
-                <li key={mode.rounds}>
-                  <h3>{roundsLabel(mode.rounds)}</h3>
+                <li key={`${mode.rounds}-${mode.difficulty}`}>
+                  <h3>{modeLabel(mode)}</h3>
                   <dl>
                     <div>
                       <dt>Played</dt>

@@ -1,3 +1,5 @@
+import { DIFFICULTY_NAMES, type Difficulty } from './difficulty';
+
 /** `3812` -> `3,812`. */
 export function formatPoints(points: number): string {
   return points.toLocaleString('en-US');
@@ -6,6 +8,19 @@ export function formatPoints(points: number): string {
 /** `1` -> `1 round`, `5` -> `5 rounds`: a game's length. */
 export function roundsLabel(rounds: number): string {
   return `${rounds} round${rounds === 1 ? '' : 's'}`;
+}
+
+/** "5 rounds", or "5 rounds, Easy" for a game that wasn't Mixed, so Mixed games read as before. */
+export function modeLabel({
+  rounds,
+  difficulty,
+}: {
+  rounds: number;
+  difficulty: Difficulty;
+}): string {
+  return difficulty === 'mixed'
+    ? roundsLabel(rounds)
+    : `${roundsLabel(rounds)}, ${DIFFICULTY_NAMES[difficulty]}`;
 }
 
 /** An ISO timestamp as a short day in the player's time zone: `Nov 28`. */

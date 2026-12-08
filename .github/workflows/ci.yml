@@ -21,3 +21,14 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run format:check
+
+  # The Supabase migrations and their tests, on a throwaway Postgres (supabase/tests/run.sh).
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      # The runner has Postgres installed but not on PATH.
+      - run: PATH="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1):$PATH" npm run test:db

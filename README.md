@@ -48,8 +48,10 @@ plays as before, just without sign-in.
 | `npm run lint`             | Lint with ESLint                            |
 | `npm run typecheck`        | Type-check TypeScript with `tsc`            |
 | `npm test`                 | Run unit tests with Vitest                  |
+| `npm run test:db`          | Test the Supabase migrations on Postgres    |
 | `npm run photos:locations` | Update `data/locations.json` from photo GPS |
 | `npm run photos:web`       | Build web-sized photos in `public/photos/`  |
+| `npm run db:locations`     | SQL that loads the locations into Supabase  |
 | `npm run playtests`        | Expected score per photo from playtests     |
 | `npm run validate`         | Check `data/locations.json` and its photos  |
 | `npm run format`           | Format everything with Prettier             |
@@ -100,6 +102,9 @@ to it:
    once, lists the hardest and easiest photos, and warns about spots with fewer than 5 plays or 3
    testers.
 4. Commit the playtest file and `data/locations.json`. **Stop** in the strip ends recording.
+5. Run `npm run --silent db:locations | pbcopy` and paste it into the Supabase SQL editor, so the
+   live game's Easy and Hard (#69) play the new easiest and hardest thirds. A spot needs at least
+   5 plays to be in either; until three spots have that, Easy and Hard are greyed out.
 
 Testers who took a photo or already know a spot will find it easier than players will, so
 playtest the spots you didn't shoot.
