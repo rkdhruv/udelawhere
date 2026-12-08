@@ -88,16 +88,19 @@ describe('defaultDisplayName', () => {
 
 describe('parseProfile', () => {
   it('reads the name and settings', () => {
-    expect(parseProfile({ display_name: 'Felix', settings: { rounds: 10 } })).toEqual({
+    expect(
+      parseProfile({ display_name: 'Felix', settings: { rounds: 10, difficulty: 'hard' } }),
+    ).toEqual({
       displayName: 'Felix',
-      settings: { rounds: 10 },
+      settings: { rounds: 10, difficulty: 'hard' },
     });
   });
 
   it('falls back to the default for settings this build does not understand', () => {
-    expect(parseProfile({ display_name: 'Felix', settings: { rounds: 7 } }).settings).toEqual(
-      DEFAULT_SETTINGS,
-    );
+    expect(
+      parseProfile({ display_name: 'Felix', settings: { rounds: 7, difficulty: 'mixed' } })
+        .settings,
+    ).toEqual(DEFAULT_SETTINGS);
     expect(parseProfile({ display_name: 'Felix', settings: null }).settings).toEqual(
       DEFAULT_SETTINGS,
     );
@@ -105,12 +108,18 @@ describe('parseProfile', () => {
 });
 
 describe('loadProfile', () => {
-  const newProfile = { displayName: 'Felix', settings: { rounds: 3 } };
+  const newProfile = {
+    displayName: 'Felix',
+    settings: { rounds: 3, difficulty: 'mixed' as const },
+  };
 
   it("creates the profile on first sign-in with this device's settings", async () => {
     const { store, rows } = memoryStore();
     expect(await loadProfile(store, 'u1', newProfile)).toEqual(newProfile);
-    expect(rows.u1).toEqual({ display_name: 'Felix', settings: { rounds: 3 } });
+    expect(rows.u1).toEqual({
+      display_name: 'Felix',
+      settings: { rounds: 3, difficulty: 'mixed' },
+    });
   });
 
   it("keeps the profile's own settings on a later sign-in, from any device", async () => {
@@ -119,7 +128,7 @@ describe('loadProfile', () => {
     });
     expect(await loadProfile(store, 'u1', newProfile)).toEqual({
       displayName: 'Blue Hen',
-      settings: { rounds: 10 },
+      settings: { rounds: 10, difficulty: 'mixed' },
     });
     expect(rows.u1.settings).toEqual({ rounds: 10 });
     expect(calls).toEqual(['get u1']);
@@ -137,7 +146,7 @@ describe('loadProfile', () => {
     };
     expect(await loadProfile(store, 'u1', newProfile)).toEqual({
       displayName: 'Other tab',
-      settings: { rounds: 5 },
+      settings: { rounds: 5, difficulty: 'mixed' },
     });
   });
 
@@ -158,7 +167,9 @@ describe('loadProfile', () => {
 
 describe('sameSettings', () => {
   it('compares by value', () => {
-    expect(sameSettings({ rounds: 5 }, { rounds: 5 })).toBe(true);
-    expect(sameSettings({ rounds: 5 }, { rounds: 10 })).toBe(false);
+    const easy5 = { rounds: 5, difficulty: 'easy' } as const;
+    expect(sameSettings(easy5, { ...easy5 })).toBe(true);
+    expect(sameSettings(easy5, { ...easy5, rounds: 10 })).toBe(false);
+    expect(sameSettings(easy5, { ...easy5, difficulty: 'hard' })).toBe(false);
   });
 });

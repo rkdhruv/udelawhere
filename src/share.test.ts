@@ -49,11 +49,18 @@ describe('roundEmoji', () => {
 
 describe('shareText', () => {
   it('gives the total, a square per round in order, and the link', () => {
-    expect(shareText(ROUNDS, URL)).toBe(`UDelaWhere 7,800 / 15,000\n🟩🟨🟥\n${URL}`);
+    expect(shareText(ROUNDS, 'mixed', URL)).toBe(
+      `UDelaWhere (Mixed) 7,800 / 15,000\n🟩🟨🟥\n${URL}`,
+    );
+  });
+
+  it('says which difficulty was played', () => {
+    expect(shareText(ROUNDS, 'easy', URL)).toMatch(/^UDelaWhere \(Easy\) 7,800/);
+    expect(shareText(ROUNDS, 'hard', URL)).toMatch(/^UDelaWhere \(Hard\) 7,800/);
   });
 
   it('never gives away a location', () => {
-    const text = shareText(ROUNDS, URL);
+    const text = shareText(ROUNDS, 'hard', URL);
     for (const { locationId, locationName, guess, actual } of ROUNDS) {
       expect(text).not.toContain(locationName);
       expect(text).not.toContain(locationId);

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import AccountBar from '../components/AccountBar';
-import { formatDay, formatPoints, roundsLabel } from '../format';
-import { bestGames, clearHistory, loadHistory, perfectGames, recentGames } from '../history';
-import { LOCATIONS, photoUrl, previewUrl } from '../locations';
+import { useAccount } from '../account';
+import { formatDay, formatPoints, modeLabel } from '../format';
+import { bestGames, perfectGames, recentGames } from '../history';
+import { photoUrl, previewUrl } from '../locations';
+import { clearHistory, usePlayerHistory } from '../playerHistory';
 import { ROUTES } from '../routes';
 import { MAX_POINTS, PERFECT_RADIUS_M, scoreForDistance } from '../scoring';
 import { roundEmoji } from '../share';
@@ -32,16 +34,24 @@ function PerfectCount({ count }: { count: number }) {
   );
 }
 
-/** Best score per mode and the latest games, from this browser. Hidden until a game is finished. */
+/**
+ * Best score per mode and the latest games: from the account if signed in, else from this browser.
+ * Hidden until a game is finished.
+ */
 function YourGames() {
-  const [history, setHistory] = useState(loadHistory);
+  const history = usePlayerHistory();
+  const signedIn = useAccount().status === 'signed-in';
+  const [clearing, setClearing] = useState(false);
   if (history.length === 0) return null;
 
-  const clear = () => {
-    if (!window.confirm('Clear your best scores, recent games, and stats? This can’t be undone.'))
-      return;
-    clearHistory();
-    setHistory([]);
+  const clear = async () => {
+    const where = signedIn ? ' from your account, on every device' : '';
+    const question = `Clear your best scores, recent games, and stats${where}? This can’t be undone.`;
+    if (!window.confirm(question)) return;
+    setClearing(true);
+    const cleared = await clearHistory();
+    setClearing(false);
+    if (!cleared) window.alert('Couldn’t clear your games. Check your connection and try again.');
   };
 
   return (
@@ -51,11 +61,11 @@ function YourGames() {
       <h3>Personal best</h3>
       <ul className="home-bests">
         {bestGames(history).map((game) => (
-          <li key={game.rounds}>
-            <span className="home-bests-mode">{roundsLabel(game.rounds)}</span>
+          <li key={`${game.rounds}-${game.difficulty}`}>
+            <span className="home-bests-mode">{modeLabel(game)}</span>
             <span className="home-bests-total">{formatPoints(game.total)}</span>
             <span className="home-bests-possible">of {formatPoints(game.rounds * MAX_POINTS)}</span>
-            <PerfectCount count={perfectGames(history, game.rounds)} />
+            <PerfectCount count={perfectGames(history, game)} />
           </li>
         ))}
       </ul>
@@ -65,7 +75,7 @@ function YourGames() {
         {recentGames(history).map((game, i) => (
           <li key={`${game.playedAt}-${i}`}>
             <time dateTime={game.playedAt}>{formatDay(game.playedAt)}</time>
-            <span>{roundsLabel(game.rounds)}</span>
+            <span>{modeLabel(game)}</span>
             <span className="home-recent-total">{formatPoints(game.total)}</span>
             <span className="home-recent-squares" aria-hidden="true">
               {game.points.map(roundEmoji).join('')}
@@ -78,7 +88,7 @@ function YourGames() {
         See all your stats
       </Link>
 
-      <button type="button" className="home-clear" onClick={clear}>
+      <button type="button" className="home-clear" onClick={clear} disabled={clearing}>
         Clear history
       </button>
     </section>
@@ -91,8 +101,10 @@ function YourGames() {
  * without a seam.
  */
 function HeroBackdrop() {
-  const [location] = useState(() => LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)]);
-  if (!location) return null;
+  const [image] = useState(
+    () => __PHOTO_IMAGES__[Math.floor(Math.random() * __PHOTO_IMAGES__.length)],
+  );
+  if (!image) return null;
   return (
     <div className="home-backdrop" aria-hidden="true">
       <div
@@ -100,7 +112,7 @@ function HeroBackdrop() {
         // The full photo paints over the small preview once it loads; zoomed in, the preview alone
         // is blurry.
         style={{
-          backgroundImage: `url("${photoUrl(location)}"), url("${previewUrl(location)}")`,
+          backgroundImage: `url("${photoUrl({ image })}"), url("${previewUrl({ image })}")`,
         }}
       />
     </div>

@@ -1,7 +1,7 @@
 import type { PlaytestGuess } from '../src/playtest.ts';
 
 /** How well a location is measured: enough plays, from enough different testers (#59). */
-export const MIN_PLAYS = 5;
+export { MIN_PLAYS } from '../src/difficulty.ts';
 export const MIN_PLAYERS = 3;
 
 /** What the playtests say about one location. */

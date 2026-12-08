@@ -209,3 +209,29 @@
   font-size: 1.5rem;
   line-height: 1;
 }
+
+/* Waiting for a new game, or the game server couldn't start one. */
+.game-waiting {
+  display: grid;
+  place-items: center;
+}
+
+.game-problem {
+  max-width: 22rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+/* Under the guess map while the game server scores a guess, or if it couldn't. */
+.game-map-status {
+  margin: 0;
+  padding: 0.375rem 0.75rem;
+  background: var(--color-night-navy);
+  color: var(--color-white);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.game-map-problem {
+  background: #8a1c1c;
+}

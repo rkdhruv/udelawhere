@@ -6,7 +6,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
-import { formatDay, formatPoints, roundsLabel } from '../format';
+import { formatDay, formatPoints, modeLabel } from '../format';
 import { MAX_POINTS } from '../scoring';
 import type { TrendPoint } from '../stats';
 import './TrendChart.css';
@@ -34,7 +34,7 @@ function useWidth(ref: RefObject<HTMLElement | null>): number {
 function describePoint(point: TrendPoint): string {
   return (
     `${formatPoints(point.perRound)} points per round. ` +
-    `${formatDay(point.playedAt)}, ${roundsLabel(point.rounds)}, ${formatPoints(point.total)} total.`
+    `${formatDay(point.playedAt)}, ${modeLabel(point)}, ${formatPoints(point.total)} total.`
   );
 }
 
@@ -196,7 +196,7 @@ export default function TrendChart({ points, label }: TrendChartProps) {
             <strong>{formatPoints(shown.perRound)}</strong> per round
           </span>
           <span>
-            {formatDay(shown.playedAt)} · {roundsLabel(shown.rounds)} · {formatPoints(shown.total)}
+            {formatDay(shown.playedAt)} · {modeLabel(shown)} · {formatPoints(shown.total)}
           </span>
         </div>
       )}

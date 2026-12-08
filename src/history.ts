@@ -1,3 +1,4 @@
+import { DEFAULT_DIFFICULTY, DIFFICULTIES, isDifficulty, type Difficulty } from './difficulty';
 import { totalPoints } from './game';
 import type { Game } from './gameState';
 import { MAX_POINTS } from './scoring';
@@ -6,12 +7,20 @@ import { MAX_POINTS } from './scoring';
 export interface GameRecord {
   /** When the last guess was made, as an ISO timestamp. */
   playedAt: string;
-  /** Rounds played, which is the game's mode: bests are kept per mode. */
+  /** Rounds played. With the difficulty, the game's mode: bests are kept per mode. */
   rounds: number;
   total: number;
   /** Points per round, in play order. */
   points: number[];
+  /** Which spots it picked from (#69). Games from before difficulties were Mixed. */
+  difficulty: Difficulty;
 }
+
+/** What bests are kept per: a game of 5 Easy rounds is never compared with 5 Mixed ones. */
+export type Mode = Pick<GameRecord, 'rounds' | 'difficulty'>;
+
+const inMode = (mode: Mode) => (game: GameRecord) =>
+  game.rounds === mode.rounds && game.difficulty === mode.difficulty;
 
 /** Every remembered game, oldest first. */
 export type History = GameRecord[];
@@ -26,16 +35,19 @@ export function gameRecord(game: Game, now = new Date()): GameRecord {
     rounds: game.rounds.length,
     total: totalPoints(game.rounds),
     points: game.rounds.map((round) => round.points),
+    difficulty: game.difficulty,
   };
 }
 
 const isPoints = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_POINTS;
 
-function isGameRecord(value: unknown): value is GameRecord {
-  if (typeof value !== 'object' || value === null) return false;
-  const { playedAt, rounds, total, points } = value as Partial<GameRecord>;
-  return (
+/** A game record, or null if it isn't one. A game saved before difficulties existed was Mixed. */
+function parseGameRecord(value: unknown): GameRecord | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { playedAt, rounds, total, points, difficulty } = value as Partial<GameRecord>;
+  if (difficulty !== undefined && !isDifficulty(difficulty)) return null;
+  const valid =
     typeof playedAt === 'string' &&
     !Number.isNaN(Date.parse(playedAt)) &&
     Number.isInteger(rounds) &&
@@ -43,8 +55,10 @@ function isGameRecord(value: unknown): value is GameRecord {
     Array.isArray(points) &&
     points.length === rounds &&
     points.every(isPoints) &&
-    total === points.reduce((sum, p) => sum + p, 0)
-  );
+    total === points.reduce((sum, p) => sum + p, 0);
+  return valid
+    ? { playedAt, rounds: rounds!, total, points, difficulty: difficulty ?? DEFAULT_DIFFICULTY }
+    : null;
 }
 
 /**
@@ -52,23 +66,26 @@ function isGameRecord(value: unknown): value is GameRecord {
  * older build, or a hand-edited value) is skipped so it never costs the player the rest.
  */
 export function parseHistory(saved: unknown): History {
-  return Array.isArray(saved) ? saved.filter(isGameRecord) : [];
+  if (!Array.isArray(saved)) return [];
+  return saved.map(parseGameRecord).filter((game): game is GameRecord => game !== null);
 }
 
 /** The best game of a mode, or undefined if none has been played. Ties go to the earliest. */
-export function bestGame(history: History, rounds: number): GameRecord | undefined {
+export function bestGame(history: History, mode: Mode): GameRecord | undefined {
   return history
-    .filter((game) => game.rounds === rounds)
+    .filter(inMode(mode))
     .reduce<GameRecord | undefined>(
       (best, game) => (best && best.total >= game.total ? best : game),
       undefined,
     );
 }
 
-/** The best game of each mode played, fewest rounds first. */
+/** The best game of each mode played: fewest rounds first, then Easy, Mixed, Hard. */
 export function bestGames(history: History): GameRecord[] {
-  const modes = [...new Set(history.map((game) => game.rounds))].sort((a, b) => a - b);
-  return modes.map((rounds) => bestGame(history, rounds)!);
+  const modeKey = (game: Mode) =>
+    game.rounds * DIFFICULTIES.length + DIFFICULTIES.indexOf(game.difficulty);
+  const modes = new Map(history.map((game) => [modeKey(game), game]));
+  return [...modes.keys()].sort((a, b) => a - b).map((key) => bestGame(history, modes.get(key)!)!);
 }
 
 /** The latest games, newest first. */
@@ -82,8 +99,8 @@ export function isPerfect(game: GameRecord): boolean {
 }
 
 /** How many perfect games the player has had in a mode. */
-export function perfectGames(history: History, rounds: number): number {
-  return history.filter((game) => game.rounds === rounds && isPerfect(game)).length;
+export function perfectGames(history: History, mode: Mode): number {
+  return history.filter((game) => inMode(mode)(game) && isPerfect(game)).length;
 }
 
 /**
@@ -91,7 +108,12 @@ export function perfectGames(history: History, rounds: number): number {
  * so neither the bests nor the perfect-game counts ever go down.
  */
 export function addGame(history: History, game: GameRecord): History {
-  const next = [...history, game];
+  return trimHistory([...history, game]);
+}
+
+/** Drops the oldest games past MAX_GAMES, keeping every mode's best and every perfect game. */
+function trimHistory(history: History): History {
+  const next = [...history];
   const keep = new Set([...bestGames(next), ...next.filter(isPerfect)]);
   while (next.length > MAX_GAMES) {
     const oldest = next.findIndex((record) => !keep.has(record));
@@ -99,6 +121,71 @@ export function addGame(history: History, game: GameRecord): History {
     next.splice(oldest, 1);
   }
   return next;
+}
+
+/**
+ * What tells one game from another: when it ended, to the millisecond, written the same way
+ * whether it came from this browser or back from Supabase. One player can't finish two games at
+ * the same moment.
+ */
+export function gameKey({ playedAt }: Pick<GameRecord, 'playedAt'>): string {
+  return new Date(playedAt).toISOString();
+}
+
+/**
+ * Two histories as one, such as this browser's and the account's: each game once, oldest first,
+ * trimmed by the same rules as addGame.
+ */
+export function mergeHistories(a: History, b: History): History {
+  const byKey = new Map<string, GameRecord>();
+  for (const game of [...a, ...b]) {
+    if (!byKey.has(gameKey(game))) byKey.set(gameKey(game), { ...game, playedAt: gameKey(game) });
+  }
+  const merged = [...byKey.values()].sort((x, y) => x.playedAt.localeCompare(y.playedAt));
+  return trimHistory(merged);
+}
+
+/** A row of the `game_history` table, as Supabase returns it (the player aside). */
+export interface GameHistoryRow {
+  played_at: string;
+  rounds: number;
+  points: number[];
+  difficulty: string;
+}
+
+/** The row a game is saved as. The total isn't stored: it's always the sum of the points. */
+export function historyRow({ playedAt, rounds, points, difficulty }: GameRecord): GameHistoryRow {
+  return { played_at: gameKey({ playedAt }), rounds, points, difficulty };
+}
+
+/** Games from their rows, oldest first, skipping any that aren't valid in this build. */
+export function parseHistoryRows(rows: readonly GameHistoryRow[]): History {
+  return mergeHistories(
+    parseHistory(
+      rows.map((row) => ({
+        playedAt: typeof row.played_at === 'string' ? row.played_at : '',
+        rounds: row.rounds,
+        total: Array.isArray(row.points) ? row.points.reduce((sum, p) => sum + p, 0) : NaN,
+        points: row.points,
+        difficulty: row.difficulty,
+      })),
+    ),
+    [],
+  );
+}
+
+/**
+ * Where a signed-in player's games are kept (#67): Supabase's `game_history` table in the app, an
+ * in-memory stand-in in tests. Only the player can read or change their own games, and none of
+ * them count on the leaderboard, since the browser reported them.
+ */
+export interface GameHistoryStore {
+  /** Every game saved to the account. */
+  list(userId: string): Promise<History>;
+  /** Saves games, skipping any already saved, so sending one twice is harmless. */
+  add(userId: string, games: History): Promise<void>;
+  /** Deletes every game saved to the account. */
+  clear(userId: string): Promise<void>;
 }
 
 /** What the summary says about the score, comparing the latest game with earlier ones. */
@@ -113,134 +200,41 @@ export interface BestStatus {
 export function bestStatus(history: History): BestStatus {
   const latest = history.at(-1);
   if (!latest) return { isNewBest: false };
-  const previousBest = bestGame(history.slice(0, -1), latest.rounds)?.total;
+  const previousBest = bestGame(history.slice(0, -1), latest)?.total;
   return {
     isNewBest: previousBest !== undefined && latest.total > previousBest,
     previousBest,
   };
 }
 
-/**
- * What the games dropped from history (past MAX_GAMES) added up to, per mode, so stats can still
- * count every game: lifetime stats are the kept history plus these. Keyed by rounds per game.
- */
-export type DroppedTotals = Partial<Record<number, ModeTotals>>;
+/** Where a guest's games are kept in this browser. */
+export const GUEST_HISTORY_KEY = 'udelawhere-history';
 
-/** Sums over a mode's games. */
-export interface ModeTotals {
-  games: number;
-  /** Sum of the games' totals. */
-  points: number;
-  /** Rounds that scored full points. */
-  perfectRounds: number;
-}
-
-/** `totals` with `games` added in. */
-export function addToTotals(totals: DroppedTotals, games: readonly GameRecord[]): DroppedTotals {
-  const next = { ...totals };
-  for (const game of games) {
-    const mode = next[game.rounds] ?? { games: 0, points: 0, perfectRounds: 0 };
-    next[game.rounds] = {
-      games: mode.games + 1,
-      points: mode.points + game.total,
-      perfectRounds:
-        mode.perfectRounds + game.points.filter((points) => points === MAX_POINTS).length,
-    };
+/** Reads a value saved with writeStored. Null when nothing is there or storage is unavailable. */
+export function readStored(key: string): unknown {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : null;
+  } catch {
+    return null;
   }
-  return next;
 }
 
-const isCount = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 0;
-
-function isModeTotals(value: unknown, rounds: number): value is ModeTotals {
-  if (typeof value !== 'object' || value === null) return false;
-  const { games, points, perfectRounds } = value as Partial<ModeTotals>;
-  return (
-    isCount(games) &&
-    isCount(points) &&
-    points <= games * rounds * MAX_POINTS &&
-    isCount(perfectRounds) &&
-    perfectRounds <= games * rounds
-  );
-}
-
-/** Dropped totals from storage, skipping any mode that doesn't add up. */
-export function parseDroppedTotals(saved: unknown): DroppedTotals {
-  if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) return {};
-  const totals: DroppedTotals = {};
-  for (const [key, value] of Object.entries(saved)) {
-    const rounds = Number(key);
-    if (Number.isInteger(rounds) && rounds > 0 && isModeTotals(value, rounds)) {
-      totals[rounds] = {
-        games: value.games,
-        points: value.points,
-        perfectRounds: value.perfectRounds,
-      };
-    }
+/** Saves a value in localStorage, or removes it if null. Never throws. */
+export function writeStored(key: string, value: unknown) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // The game still counted; it just isn't remembered here.
   }
-  return totals;
 }
 
-const STORAGE_KEY = 'udelawhere-history';
-const DROPPED_KEY = 'udelawhere-history-dropped';
-
-/** This browser's games. Empty when storage is unavailable, such as in private browsing. */
+/** A guest's games in this browser. Empty when storage is unavailable, as in private browsing. */
 export function loadHistory(): History {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return parseHistory(saved ? JSON.parse(saved) : null);
-  } catch {
-    return [];
-  }
+  return parseHistory(readStored(GUEST_HISTORY_KEY));
 }
 
-/** What this browser's dropped games added up to. Empty when none were dropped, or no storage. */
-export function loadDroppedTotals(): DroppedTotals {
-  try {
-    const saved = localStorage.getItem(DROPPED_KEY);
-    return parseDroppedTotals(saved ? JSON.parse(saved) : null);
-  } catch {
-    return {};
-  }
-}
-
-function saveDroppedTotals(totals: DroppedTotals) {
-  try {
-    localStorage.setItem(DROPPED_KEY, JSON.stringify(totals));
-  } catch {
-    // Stats will undercount the dropped games; nothing else depends on them.
-  }
-}
-
-function saveHistory(history: History) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
-  } catch {
-    // The game still counted; it just isn't remembered.
-  }
-}
-
-/**
- * Remembers a finished game. Any games that drop out of history to make room are added to the
- * dropped totals first, so stats keep counting them. Only games finished here go through this; a
- * history merged in from elsewhere (#67) should not, or its drops would be counted twice.
- */
-export function recordFinishedGame(game: Game, now = new Date()) {
-  const history = loadHistory();
-  const record = gameRecord(game, now);
-  const next = addGame(history, record);
-  const dropped = [...history, record].filter((kept) => !next.includes(kept));
-  if (dropped.length > 0) saveDroppedTotals(addToTotals(loadDroppedTotals(), dropped));
-  saveHistory(next);
-}
-
-/** Forgets every game, and the totals of the ones already dropped. */
-export function clearHistory() {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(DROPPED_KEY);
-  } catch {
-    // Nothing could have been saved either.
-  }
+export function saveHistory(history: History) {
+  writeStored(GUEST_HISTORY_KEY, history.length > 0 ? history : null);
 }
