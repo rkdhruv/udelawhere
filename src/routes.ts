@@ -6,5 +6,6 @@ export const ROUTES = {
   roundResult: '/result',
   summary: '/summary',
   profile: '/profile',
+  stats: '/stats',
   leaderboard: '/leaderboard',
 } as const;

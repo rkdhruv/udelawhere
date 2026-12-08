@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import AccountBar from '../components/AccountBar';
-import { formatPoints } from '../format';
 import { useAccount } from '../account';
-import { DIFFICULTY_NAMES } from '../difficulty';
-import { bestGames, perfectGames, recentGames, type Mode } from '../history';
+import { formatDay, formatPoints, modeLabel } from '../format';
+import { bestGames, perfectGames, recentGames } from '../history';
 import { hasLeaderboard } from '../leaderboard';
 import { photoUrl, previewUrl } from '../locations';
 import { clearHistory, usePlayerHistory } from '../playerHistory';
@@ -23,17 +22,6 @@ const RINGS = [
   { meters: 200, radius: 74 },
   { meters: 500, radius: 98 },
 ].map((ring) => ({ ...ring, points: scoreForDistance(ring.meters) }));
-
-const roundsLabel = (rounds: number) => `${rounds} round${rounds === 1 ? '' : 's'}`;
-
-/** "5 rounds", or "5 rounds, Easy" for a game that wasn't Mixed, so today's games read as before. */
-const modeLabel = ({ rounds, difficulty }: Mode) =>
-  difficulty === 'mixed'
-    ? roundsLabel(rounds)
-    : `${roundsLabel(rounds)}, ${DIFFICULTY_NAMES[difficulty]}`;
-
-const formatDay = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 /** How many perfect games (every round full points) the player has had in a mode. */
 function PerfectCount({ count }: { count: number }) {
@@ -59,7 +47,7 @@ function YourGames() {
 
   const clear = async () => {
     const where = signedIn ? ' from your account, on every device' : '';
-    const question = `Clear your best scores and recent games${where}? This can’t be undone.`;
+    const question = `Clear your best scores, recent games, and stats${where}? This can’t be undone.`;
     if (!window.confirm(question)) return;
     setClearing(true);
     const cleared = await clearHistory();
@@ -96,6 +84,10 @@ function YourGames() {
           </li>
         ))}
       </ol>
+
+      <Link to={ROUTES.stats} className="home-stats-link">
+        See all your stats
+      </Link>
 
       <button type="button" className="home-clear" onClick={clear} disabled={clearing}>
         Clear history

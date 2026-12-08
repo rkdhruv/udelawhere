@@ -28,6 +28,7 @@ export default function Profile() {
       {account.status === 'signed-in' && <DeleteAccount key={account.userId} />}
       <nav className="page-nav profile-nav">
         <Link to={ROUTES.home}>Back to home</Link>
+        <Link to={ROUTES.stats}>Your stats</Link>
         <button type="button" className="profile-sign-out" onClick={() => signOut()}>
           Sign out
         </button>

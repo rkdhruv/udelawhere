@@ -8,6 +8,7 @@ import NotFound from './pages/NotFound';
 import Profile from './pages/Profile';
 import RoundResult from './pages/RoundResult';
 import Settings from './pages/Settings';
+import Stats from './pages/Stats';
 import Summary from './pages/Summary';
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
         <Route path={ROUTES.roundResult} element={<RoundResult />} />
         <Route path={ROUTES.summary} element={<Summary />} />
         <Route path={ROUTES.profile} element={<Profile />} />
+        <Route path={ROUTES.stats} element={<Stats />} />
         <Route path={ROUTES.leaderboard} element={<Leaderboard />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
