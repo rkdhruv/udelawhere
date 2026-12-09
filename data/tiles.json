@@ -118,5 +118,341 @@
       "cols": 16,
       "rows": 8
     }
+  ],
+  "alumni-circle": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "clayton-hall": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "colburn-drake-intersection": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "courtyards": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "david-hollowell-dr": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "drake-brown-intersection": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "dupont-hall-intersection": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "east-christiana-tower": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "evans-hall": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "ewing-kirkbride-overpass": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "independence-basketball-court": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "independence-bridge": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "independence-turf": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "ise-and-penny-hall": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "kirkbride-hall": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "old-college-recitation-hall": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "outside-purnell-hall": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "pearson-hall": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "pencader-connect-pomeroy-trail-bridge": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "ray-street": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "ray-street-parking": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "roselle-south-entrance": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "sharp-harter-hall": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "smith-gore-bridge": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "smith-stairs": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "third-floor-gore": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "trabant-outside": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
+  ],
+  "willard-hall": [
+    {
+      "width": 4096,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "width": 8192,
+      "cols": 16,
+      "rows": 8
+    }
   ]
 }
